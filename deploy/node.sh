@@ -183,7 +183,7 @@ svid_file_name = "server.crt"
 svid_key_file_name = "server.key"
 svid_bundle_file_name = "ca.crt"
 include_federated_domains = true
-pid_file_name = "$PGDATA/postmaster.pid"
+pid_file_name = "/run/postgresql/postmaster.pid.only"
 renew_signal = "SIGHUP"
 daemon_mode = true
 EOF
@@ -221,6 +221,13 @@ host    all   all      ::/0            reject
 EOF
   cp "$POC/local/postgres/pg_ident.conf" "$PGCONF/pg_ident.conf"
   chown postgres:postgres "$PGCONF/pg_hba.conf" "$PGCONF/pg_ident.conf"
+  # spiffe-helper needs a single-line pid file to SIGHUP Postgres on rotation.
+  mkdir -p "/etc/systemd/system/postgresql@$PGV-main.service.d"
+  cat > "/etc/systemd/system/postgresql@$PGV-main.service.d/spiffe-pid.conf" <<EOF
+[Service]
+ExecStartPost=/bin/sh -c 'head -1 $PGDATA/postmaster.pid > /run/postgresql/postmaster.pid.only'
+EOF
+  systemctl daemon-reload
   systemctl restart postgresql
   sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE bank" || true
   sudo -u postgres psql -v ON_ERROR_STOP=1 -d postgres -f "$POC/local/postgres/schema.sql" || true

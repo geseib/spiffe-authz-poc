@@ -63,6 +63,8 @@ expect_out "decision log records every gateway decision" 'denied by Dogwood' cat
 
 if [ "${1:-}" = "--rotation" ]; then
   echo "5. SVID rotation (10-minute SVIDs rotate at about half-life)"
+  pg_serial() { echo | openssl s_client -starttls postgres -connect "127.0.0.1:$PG_PORT" 2>/dev/null | openssl x509 -noout -serial 2>/dev/null; }
+  pg_before=$(pg_serial)
   before=$(webapp_page alice | grep -oE 'SVID serial</th><td><code>[0-9a-f]+' | grep -oE '[0-9a-f]+$')
   echo "     serial before: $before; waiting up to 7 minutes"
   for _ in $(seq 1 42); do
@@ -71,6 +73,13 @@ if [ "${1:-}" = "--rotation" ]; then
     [ -n "$after" ] && [ "$after" != "$before" ] && break
   done
   [ -n "$after" ] && [ "$after" != "$before" ] && ok "web app SVID rotated ($before -> $after) with no restart" || bad "no rotation observed"
+  # Postgres's SVID was issued at a slightly different moment, so give it time.
+  for _ in $(seq 1 24); do
+    pg_after=$(pg_serial)
+    [ -n "$pg_after" ] && [ "$pg_after" != "$pg_before" ] && break
+    sleep 10
+  done
+  [ -n "$pg_after" ] && [ "$pg_after" != "$pg_before" ] && ok "Postgres reloaded its rotated server SVID (spiffe-helper SIGHUP)" || bad "Postgres still serves its old certificate ($pg_before)"
   expect_out "Postgres login still works after rotation" "Logged in as</th><td><code>bank_webapp" webapp_page alice
   expect "agent still works after rotation" 0 agent GetBalance --for alice --account ACC-100
 fi

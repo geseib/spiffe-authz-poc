@@ -8,6 +8,8 @@ svid_bundle_file_name = "ca.crt"
 # Append federated bundles (aws.poc.internal) so Postgres trusts client SVIDs
 # issued in the other cloud.
 include_federated_domains = true
-pid_file_name = "${RUN}/pgdata/postmaster.pid"
+# spiffe-helper expects a pid file holding only a PID; Postgres' postmaster.pid
+# has several lines, so up-postgres.sh writes the first line to this file.
+pid_file_name = "${RUN}/pgdata/postmaster.pid.only"
 renew_signal = "SIGHUP"
 daemon_mode = true

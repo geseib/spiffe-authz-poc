@@ -35,6 +35,8 @@ chown "$PG_USER" "$RUN/pgdata/pg_hba.conf" "$RUN/pgdata/pg_ident.conf"
 
 log "starting Postgres on 127.0.0.1:$PG_PORT"
 runuser -u "$PG_USER" -- "$PG_BIN/pg_ctl" -D "$RUN/pgdata" -l "$RUN/pgdata/postgres.log" -w start >/dev/null
+# Single-line pid file so spiffe-helper can SIGHUP Postgres on each rotation.
+runuser -u "$PG_USER" -- sh -c "head -1 '$RUN/pgdata/postmaster.pid' > '$RUN/pgdata/postmaster.pid.only'"
 
 PSQL=(runuser -u "$PG_USER" -- psql -h "$RUN/pgsock" -p "$PG_PORT" -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -d postgres -c "CREATE DATABASE bank"

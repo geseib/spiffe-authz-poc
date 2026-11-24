@@ -31,7 +31,7 @@ flowchart LR
 
 ## What the end-to-end test proves
 
-`local/e2e.sh` runs 20 checks against a fresh stack, all passing; `--rotation` adds three more:
+`local/e2e.sh` runs 20 checks against a fresh stack, all passing; `--rotation` adds four more (24 total), including Postgres hot-reloading its rotated certificate:
 
 | Area | Check |
 | --- | --- |
@@ -40,7 +40,7 @@ flowchart LR
 | Cedar (humans) | Users only see their desk's accounts; an approver can't approve from an account they own; a rates approver can't approve an fx payment |
 | Cedar (agents) | The agent acting for alice can't touch carol's account |
 | Dogwood (agents) | A payment with no approval is denied. Once approved, it goes through. A different amount than approved is denied. A second approved payment that breaks the 100,000/hour limit is denied |
-| Rotation | The SVID rotates with no restart; database and gateway calls keep working |
+| Rotation | Web app and Postgres SVIDs rotate with no restart (spiffe-helper SIGHUPs Postgres); database and gateway calls keep working |
 
 ## Run it locally
 
@@ -88,6 +88,7 @@ terraform init && terraform apply
 app/            webapp.py, gateway.py, agent.py, common/ (SPIFFE TLS, Cedar PDP)
 policies/cedar/ schema, policies (@id-labelled), demo entity feed
 policies/dogwood/ payments.dw (temporal rules), schema, trace.log (replayable)
+docs/           aws-s3-rbac-abac-rebac.md: one role, one bucket, four access models
 dogwood-pdp/    Rust JSON-lines wrapper around Dogwood's stateful Authorizer
 local/          single-host stack: install, up, down, e2e, agent
 deploy/         cloud VM setup (systemd units), federation bootstrap
