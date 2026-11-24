@@ -1,0 +1,5 @@
+gcp_project    = "my-gcp-project"
+admin_cidr     = "203.0.113.7/32"
+ssh_public_key = "ssh-ed25519 AAAA... you@laptop"
+repo_url       = "https://github.com/geseib/spiffe-authz-poc.git"
+repo_ref       = "main"

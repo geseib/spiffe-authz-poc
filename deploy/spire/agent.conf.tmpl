@@ -1,0 +1,22 @@
+# SPIRE agent for ${TD} (cloud VM). Rendered by deploy/node.sh.
+agent {
+    data_dir = "/var/lib/spire/agent"
+    log_level = "INFO"
+    server_address = "127.0.0.1"
+    server_port = "8081"
+    socket_path = "/run/spire/agent/public/api.sock"
+    trust_bundle_path = "/var/lib/spire/agent/bootstrap-bundle.pem"
+    trust_domain = "${TD}"
+}
+
+plugins {
+    KeyManager "disk" {
+        plugin_data {
+            directory = "/var/lib/spire/agent"
+        }
+    }
+    WorkloadAttestor "unix" {
+        plugin_data {}
+    }
+${AGENT_ATTESTOR}
+}

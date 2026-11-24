@@ -1,0 +1,41 @@
+// Temporal controls for the payments agent, enforced at the tool gateway.
+// History is per agent (Dogwood pins callerPrincipal by default).
+
+def temporal sum_formerly(?a, ?w, ?body) {
+    sum ?a for (?a: Long), ($t: Timepoint). where (formerly within ?w (?body && tp($t)))
+};
+
+// Read-only tools are always allowed (identity is still checked by mTLS and Cedar).
+@id("read_tools")
+permit (
+    principal,
+    action in [Bank::Action::"GetBalance", Bank::Action::"CheckApproval"],
+    resource
+);
+
+// Maker-checker: a payment needs an approval for the SAME account, payee and
+// amount, seen by this agent within the last 15 minutes.
+@id("payment_requires_recent_approval")
+permit (principal, action == Bank::Action::"SendPayment", resource)
+when temporal {
+    formerly within 15m Bank::Action::"CheckApproval"::response{
+        input.account: context.input.account,
+        input.payee: context.input.payee,
+        input.amount: context.input.amount,
+        output.approved: true
+    }
+};
+
+// Velocity limit: completed payments in the last hour plus this request may
+// not exceed 100,000. Dogwood doesn't yet allow arithmetic in comparisons, so
+// the gateway (the trusted PEP, not the LLM) passes headroom = 100000 - amount
+// in context.gateway. Denied attempts don't use up the allowance; the gateway
+// serializes SendPayment per agent so two in-flight requests can't both pass.
+@id("hourly_payment_limit")
+forbid (principal, action == Bank::Action::"SendPayment", resource)
+when temporal {
+    exists (done: Long). (
+        (sum_formerly(a, 1h, Bank::Action::"SendPayment"::response{ input.amount: a })) == done
+        && done > context.gateway.headroom
+    )
+};

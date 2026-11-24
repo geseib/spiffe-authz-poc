@@ -1,0 +1,13 @@
+# spiffe-helper keeps Postgres' TLS files fresh from the SPIRE Workload API
+# and SIGHUPs the postmaster on every rotation (Postgres reloads TLS on SIGHUP).
+agent_address = "${RUN}/gcp/agent.sock"
+cert_dir = "${RUN}/pg-certs"
+svid_file_name = "server.crt"
+svid_key_file_name = "server.key"
+svid_bundle_file_name = "ca.crt"
+# Append federated bundles (aws.poc.internal) so Postgres trusts client SVIDs
+# issued in the other cloud.
+include_federated_domains = true
+pid_file_name = "${RUN}/pgdata/postmaster.pid"
+renew_signal = "SIGHUP"
+daemon_mode = true

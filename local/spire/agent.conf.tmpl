@@ -1,0 +1,26 @@
+# SPIRE agent for trust domain ${TD}. Rendered by local/up.sh.
+agent {
+    data_dir = "${RUN}/${NAME}/agent-data"
+    log_level = "INFO"
+    log_file = "${RUN}/${NAME}/agent.log"
+    server_address = "127.0.0.1"
+    server_port = "${SERVER_PORT}"
+    socket_path = "${RUN}/${NAME}/agent.sock"
+    trust_bundle_path = "${RUN}/${NAME}/bootstrap-bundle.pem"
+    trust_domain = "${TD}"
+}
+
+plugins {
+    NodeAttestor "join_token" {
+        plugin_data {}
+    }
+    KeyManager "disk" {
+        plugin_data {
+            directory = "${RUN}/${NAME}/agent-data"
+        }
+    }
+    # Workloads are told apart by Unix user locally (k8s SA / instance role in cloud).
+    WorkloadAttestor "unix" {
+        plugin_data {}
+    }
+}

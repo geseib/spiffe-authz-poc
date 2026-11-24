@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Boot script for both VMs (EC2 user-data / GCE startup-script).
+# Clones the POC and hands off to deploy/node.sh for this node's role.
+set -euxo pipefail
+exec > >(tee -a /var/log/spiffe-poc-boot.log) 2>&1
+
+if [ -f /opt/spiffe-poc/.deployed ]; then
+  echo "already deployed; services start via systemd"
+  exit 0
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y git curl jq
+
+rm -rf /opt/spiffe-poc
+git clone "${repo_url}" /opt/spiffe-poc
+git -C /opt/spiffe-poc checkout "${repo_ref}"
+
+cat > /etc/spiffe-poc.env <<'EOF'
+NODE_ROLE=${node_role}
+%{ for k, v in node_env ~}
+${k}=${v}
+%{ endfor ~}
+EOF
+
+bash /opt/spiffe-poc/deploy/node.sh
+touch /opt/spiffe-poc/.deployed

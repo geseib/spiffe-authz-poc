@@ -1,0 +1,8 @@
+bin/
+dogwood-pdp/target/
+__pycache__/
+*.pyc
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/terraform.tfvars
+terraform/.terraform.lock.hcl

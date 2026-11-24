@@ -1,0 +1,12 @@
+{
+  "_comment": "Demo entity data. In production this comes from HR, the entitlement system and the data catalog, pushed to each PDP's cache.",
+  "users": {
+    "alice": {"role": "trader",   "desk": "fx"},
+    "bob":   {"role": "trader",   "desk": "fx"},
+    "dana":  {"role": "approver", "desk": "fx"},
+    "carol": {"role": "approver", "desk": "rates"}
+  },
+  "agents": {
+    "spiffe://aws.poc.internal/ns/bank/sa/payments-agent": {"groups": ["payments"]}
+  }
+}

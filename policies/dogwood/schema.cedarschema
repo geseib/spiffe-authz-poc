@@ -1,0 +1,41 @@
+// Action schema for the payments agent's tools, as seen by the tool gateway.
+// Principal = the agent's SPIFFE ID; resource = the gateway.
+namespace Bank {
+  type GetBalanceInput = { account: String };
+  type GetBalanceOutput = { balance: Long };
+
+  type CheckApprovalInput = { account: String, payee: String, amount: Long };
+  type CheckApprovalOutput = { approved: Bool };
+
+  type SendPaymentInput = { account: String, payee: String, amount: Long };
+  type SendPaymentOutput = { paymentId: Long };
+  // Set by the gateway, never by the agent: 100000 minus the requested amount.
+  type GatewayContext = { headroom: Long };
+
+  entity Gateway;
+  entity Agent = { id: String };
+
+  action "CallTool" appliesTo {
+    principal: [Agent],
+    resource: [Gateway],
+    context: {}
+  };
+
+  action "GetBalance" in [Action::"CallTool"] appliesTo {
+    principal: [Agent],
+    resource: [Gateway],
+    context: { input: GetBalanceInput, output?: GetBalanceOutput }
+  };
+
+  action "CheckApproval" in [Action::"CallTool"] appliesTo {
+    principal: [Agent],
+    resource: [Gateway],
+    context: { input: CheckApprovalInput, output?: CheckApprovalOutput }
+  };
+
+  action "SendPayment" in [Action::"CallTool"] appliesTo {
+    principal: [Agent],
+    resource: [Gateway],
+    context: { input: SendPaymentInput, output?: SendPaymentOutput, gateway: GatewayContext }
+  };
+}

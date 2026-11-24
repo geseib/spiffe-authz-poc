@@ -1,0 +1,46 @@
+// Enterprise Cedar schema for the POC: humans, agents and accounts.
+namespace Bank {
+  entity Desk;
+  entity User in [Desk] = {
+    name: String,
+    role: String,          // "trader" | "approver"
+    desk: String
+  };
+  entity AgentGroup;
+  entity Agent in [AgentGroup] = {
+    spiffeId: String
+  };
+  entity Account = {
+    desk: String,
+    owner: String          // User name
+  };
+
+  // Human actions in the web app.
+  action "ViewAccount" appliesTo {
+    principal: [User],
+    resource: [Account],
+    context: {}
+  };
+  action "ApprovePayment" appliesTo {
+    principal: [User],
+    resource: [Account],
+    context: { amount: Long }
+  };
+
+  // Agent tool calls at the tool gateway. onBehalfOf = the delegating human.
+  action "GetBalance" appliesTo {
+    principal: [Agent],
+    resource: [Account],
+    context: { onBehalfOf: String }
+  };
+  action "CheckApproval" appliesTo {
+    principal: [Agent],
+    resource: [Account],
+    context: { onBehalfOf: String }
+  };
+  action "SendPayment" appliesTo {
+    principal: [Agent],
+    resource: [Account],
+    context: { onBehalfOf: String }
+  };
+}
