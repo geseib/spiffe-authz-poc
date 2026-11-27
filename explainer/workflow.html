@@ -102,6 +102,11 @@ footer{border-top:1px solid var(--edge);padding:10px max(3vw,14px);display:flex;
 .start button{pointer-events:auto;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px 22px;border-radius:999px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.18);margin-top:180px}
 .start button::before{content:"";border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
 .start.gone{display:none}
+body.big .cap h2{font-size:clamp(28px,3vw,44px)}
+body.big .cap p{font-size:clamp(17px,1.5vw,23px);line-height:1.5}
+body.big .cap pre{font-size:clamp(13px,1.05vw,16px)}
+body.big .kick{font-size:15px}
+@media (min-width:1100px){body.big main{grid-template-columns:minmax(0,1fr) clamp(420px,34vw,600px)}}
 </style>
 </head>
 <body>
@@ -425,6 +430,7 @@ function renderLinks(st){
 
 /* ---------- edges (animated) ---------- */
 let active=[],t0=0,cycle=3000;
+const GAP=()=>800/speed,TRAVEL=()=>650/speed;
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function buildEdges(s){
  gE.innerHTML="";active=[];
@@ -449,14 +455,14 @@ function buildEdges(s){
   const pk=el("circle",{class:"pk",r:7,opacity:0},g);
   active.push({e,p,L,g,path,pk,i,box:lab&&lab._box});
  });
- const n=active.length;cycle=Math.max(n*1500+1800,3200);
+ const n=active.length;cycle=Math.max(n*GAP()+900/speed,1800/speed);
  t0=performance.now();
 }
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function tickEdges(now){
  const t=now-t0;
  active.forEach(a=>{
-  const st=a.i*1500,T=1100;
+  const st=a.i*GAP(),T=TRAVEL();
   const first=t-st;
   if(first<0){a.g.setAttribute("opacity",0);return}
   a.g.setAttribute("opacity",1);
@@ -543,8 +549,8 @@ function go(i,instant){
 
 /* ---------- playback ---------- */
 let playing=false,speed=1,timer=null;
-const speeds=[1,0.75,0.5];
-function durOf(i){const s=S[i];return(5200+s.body.length*42+(s.code?s.code.split("\n").length*800:0)+(s.e||[]).length*1100)/speed}
+const speeds=[1,0.75,0.5,0.25];
+function durOf(i){const s=S[i];return(2600+s.body.length*21+(s.code?s.code.split("\n").length*400:0)+(s.e||[]).length*550)/speed}
 function schedule(){clearTimeout(timer);if(!playing)return;
  timer=setTimeout(()=>{if(cur<S.length-1)go(cur+1);else setPlay(false)},durOf(cur))}
 function setPlay(p){playing=p;const b=$("play");b.textContent=p?"Pause":(cur>=S.length-1?"Replay":"Play");b.setAttribute("aria-label",p?"Pause":"Play");$("start").classList.add("gone");schedule()}
@@ -552,7 +558,12 @@ $("play").onclick=()=>{if(!playing&&cur>=S.length-1){go(0);}setPlay(!playing)};
 $("startBtn").onclick=()=>{setPlay(true)};
 $("prev").onclick=()=>{go(cur-1)};
 $("next").onclick=()=>{go(cur+1)};
-$("spd").onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];$("spd").textContent=speed+"×";schedule()};
+$("spd").onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];$("spd").textContent=speed+"×";$("spd").setAttribute("aria-label","Playback speed "+speed+"×");if(active.length)buildEdges(S[cur]);schedule()};
+/* opened from the slide deck: bigger type, Esc returns to the deck */
+const deckN=new URLSearchParams(location.search).get("deck");
+if(deckN){document.body.classList.add("big");const bk=document.querySelector(".back");bk.href="./index.html#present-"+deckN;bk.textContent="← Back to slides";bk.setAttribute("aria-label","Back to the slides");
+ addEventListener("keydown",e=>{if(e.key==="Escape")location.href=bk.href});
+ document.querySelector(".hint").textContent="← → step · Space play/pause · Esc back to slides"}
 document.addEventListener("keydown",e=>{
  if(e.target.closest&&e.target.closest("input,textarea"))return;
  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();go(cur+1);$("start").classList.add("gone")}

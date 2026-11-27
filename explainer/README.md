@@ -2,7 +2,7 @@
 
 Static, self-contained pages (open directly in a browser, or serve the folder):
 
-- `index.html`: "How Access Decisions Work", the layered explainer. The **Present as slides** button (or `#present`) opens a 23-slide deck for large rooms; use ← → to move, M for the slide menu, Esc to exit.
+- `index.html`: "How Access Decisions Work", the layered explainer. The **Present as slides** button (or `#present`) opens a 24-slide deck (slide 17 launches the walkthrough; Esc there returns to the slide) for large rooms; use ← → to move, M for the slide menu, Esc to exit.
 - `workflow.html`: "One request, step by step", a 36-step animated walkthrough of an agent in AWS writing to Postgres in GCP via SPIRE, token exchange, mTLS, Cedar, Dogwood and CAEP. Link to a step with `#step-N`.
 
 Only external dependency: Google Fonts (Figtree, JetBrains Mono); pages fall back to system fonts offline.
