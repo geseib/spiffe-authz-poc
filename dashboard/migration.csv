@@ -1,0 +1,5 @@
+tier,label,resources,svid_native,brokered,dual_stack,legacy
+Tier 0,Tier 0: crown jewels,180,96,52,24,8
+Tier 1,Tier 1: critical,820,310,240,150,120
+Tier 2,Tier 2: important,2400,610,520,420,850
+Tier 3,Tier 3: standard,3600,540,480,380,2200

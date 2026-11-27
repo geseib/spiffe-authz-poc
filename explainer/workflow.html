@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Request, Step by Step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Companion to "How Access Decisions Work": same palette and type.
+   Lines: black foundations, blue identity, green transport, amber policy, red time. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111318,#eef0f4);--soft:light-dark(#5b6170,#a3a9b7);
+--panel:light-dark(#f4f5f7,#171b22);--edge:light-dark(#dfe2e8,#2a303b);
+--k:light-dark(#111318,#e9ebf0);--b:#0a5cff;--g:#00a05a;--a:#ffb400;--r:#e6261f;
+--bt:light-dark(#e8f0ff,#0f2147);--gt:light-dark(#e3f6ec,#0c2a1c);--at:light-dark(#fff4d6,#33280a);--rt:light-dark(#fde8e7,#3a1312);
+--ok:light-dark(#007a44,#3ddc8f);--no:light-dark(#c4161c,#ff6b66);--warn:light-dark(#8a5a00,#ffcf5c);
+--bl:light-dark(#0a5cff,#5b93ff);--al:light-dark(#b07a00,#ffc53d);--gl:light-dark(#00874c,#2fd27f);--rl:light-dark(#d01f18,#ff6b66)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:12px max(3vw,14px);border-bottom:1px solid var(--edge)}
+header h1{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--edge);min-height:40px;white-space:nowrap}
+.back:hover{background:var(--panel)}
+main{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.stage{position:relative;min-height:0}
+svg#board{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{padding:18px max(3vw,16px) 8px;border-top:1px solid var(--edge);min-height:220px}
+.cap-in{transition:opacity .28s ease,transform .28s ease}
+.cap-in.out{opacity:0;transform:translateY(6px)}
+.kick{font-size:13px;font-weight:600;color:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kick .dot{width:10px;height:10px;border-radius:50%;border:3px solid currentColor;flex:none}
+.cap h2{font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.12;margin:6px 0 8px;text-wrap:balance}
+.cap p{margin:0 0 10px;max-width:68ch;font-size:16.5px}
+.cap pre{margin:4px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;font:12.5px/1.6 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+@media (min-width:1100px){
+ main{grid-template-columns:minmax(0,1fr) clamp(360px,28vw,440px);grid-template-rows:minmax(0,1fr)}
+ .cap pre{max-height:none}
+ .cap{border-top:0;border-left:1px solid var(--edge);padding:28px 26px;overflow:auto}
+}
+footer{border-top:1px solid var(--edge);padding:10px max(3vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctl{display:flex;gap:6px;align-items:center}
+.ctl button{border:1px solid var(--edge);background:var(--bg);border-radius:10px;min-width:44px;min-height:44px;padding:0 12px;font-weight:700}
+.ctl button:hover{background:var(--panel)}
+.ctl button.play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:96px}
+.ctl .spd{font-size:13px;font-weight:600}
+.prog{flex:1;display:flex;gap:10px;align-items:flex-end;min-width:260px}
+.chap{flex:var(--n) 1 0;display:flex;flex-direction:column;gap:5px}
+.chap .ticks{display:flex;gap:3px}
+.chap .ticks button{flex:1;height:8px;border:0;border-radius:3px;background:var(--edge);padding:0;min-width:0}
+.chap .ticks button.done{background:var(--soft)}
+.chap .ticks button.on{background:var(--ink)}
+.chap span{font-size:11.5px;font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chap.cur span{color:var(--ink)}
+.hint{font-size:12px;color:var(--soft)}
+@media (max-width:760px){.chap span{display:none}.hint{display:none}.prog{order:-1;flex-basis:100%}footer{gap:8px}main{grid-template-rows:52% minmax(0,1fr)}.cap{min-height:0;overflow:auto;padding-top:12px}.cap pre{max-height:none}.cap h2{font-size:21px}.cap p{font-size:15.5px}header h1{font-size:15px}}
+/* board */
+.zone rect{fill:var(--panel);stroke:var(--edge);stroke-width:1.5}
+.zone.dash rect{fill:none;stroke-dasharray:6 6}
+.zone text{font:700 12.5px Figtree,sans-serif;letter-spacing:.06em;text-transform:uppercase;fill:var(--soft)}
+.zone,.node,.link{transition:opacity .6s ease}
+.hide{opacity:0;pointer-events:none}
+.node rect.box{fill:var(--bg);stroke-width:2}
+.node .lbl{font:700 17px Figtree,sans-serif;fill:var(--ink)}
+.node .sub{font:500 12.5px Figtree,sans-serif;fill:var(--soft)}
+.node .tag{font:700 11px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;fill:var(--soft)}
+.node.dim{opacity:.22}
+.node.focus rect.box{stroke-width:3.2}
+.L-k rect.box{stroke:var(--k)}.L-b rect.box{stroke:var(--bl)}.L-g rect.box{stroke:var(--gl)}.L-a rect.box{stroke:var(--al)}.L-r rect.box{stroke:var(--rl)}
+.L-b.focus rect.box{fill:var(--bt)}.L-g.focus rect.box{fill:var(--gt)}.L-a.focus rect.box{fill:var(--at)}.L-r.focus rect.box{fill:var(--rt)}.L-k.focus rect.box{fill:var(--panel)}
+.node.s-ok rect.box{stroke:var(--ok)}
+.node.s-deny rect.box{stroke:var(--no);fill:var(--rt)}
+.node.s-warn rect.box{stroke:var(--warn);fill:var(--at)}
+.node.s-down rect.box{stroke-dasharray:7 6;stroke:var(--soft)}
+.node.s-down .lbl,.node.s-down .sub{opacity:.55}
+.badge rect{stroke:none}
+.badge text{font:600 11.5px "JetBrains Mono",monospace}
+.bd-b rect{fill:var(--bl)}.bd-g rect{fill:var(--gl)}.bd-a rect{fill:var(--al)}.bd-r rect{fill:var(--rl)}.bd-k rect{fill:var(--k)}.bd-s rect{fill:var(--soft)}
+.badge text{fill:var(--bg)}
+.link path{fill:none;stroke:var(--edge);stroke-width:2}
+.link.c-g path{stroke:light-dark(#9bd8b8,#1e5a3d)}
+.edge path{fill:none;stroke-width:2.6;stroke-linecap:round}
+.edge .pk{stroke:var(--bg);stroke-width:2.5}
+.edge text{font:600 12.5px "JetBrains Mono",monospace}
+.edge .lp{stroke-width:1.5}
+.c-k path,.c-k .pk{stroke:var(--k)}.c-k .pk{fill:var(--k)}
+.c-b path{stroke:var(--bl)}.c-b .pk{fill:var(--bl)}
+.c-g path{stroke:var(--gl)}.c-g .pk{fill:var(--gl)}
+.c-a path{stroke:var(--al)}.c-a .pk{fill:var(--al)}
+.c-r path{stroke:var(--rl)}.c-r .pk{fill:var(--rl)}
+.edge .pk{stroke:var(--bg)}
+.edge.dash path{stroke-dasharray:5 6}
+.edge .lp{fill:var(--bg)}
+.c-k .lp{stroke:var(--k)}.c-b .lp{stroke:var(--bl)}.c-g .lp{stroke:var(--gl)}.c-a .lp{stroke:var(--al)}.c-r .lp{stroke:var(--rl)}
+.edge text{fill:var(--ink)}
+.start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.start button{pointer-events:auto;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px 22px;border-radius:999px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.18);margin-top:180px}
+.start button::before{content:"";border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.start.gone{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <a class="back" href="./index.html" aria-label="Back to the explainer">← Explainer</a>
+ <h1>One request, step by step: an agent in AWS writes to a database in GCP</h1>
+</header>
+<main>
+ <div class="stage">
+  <svg id="board" viewBox="0 0 1200 700" role="img" aria-labelledby="capTitle">
+   <defs>
+    <marker id="ar-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--k)"/></marker>
+    <marker id="ar-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--bl)"/></marker>
+    <marker id="ar-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--gl)"/></marker>
+    <marker id="ar-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--al)"/></marker>
+    <marker id="ar-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--rl)"/></marker>
+   </defs>
+   <g id="zones"></g><g id="links"></g><g id="nodes"></g><g id="edges"></g>
+  </svg>
+  <div class="start" id="start"><button id="startBtn">Play the walkthrough</button></div>
+ </div>
+ <section class="cap" aria-live="polite">
+  <div class="cap-in" id="capIn">
+   <div class="kick" id="capKick"></div>
+   <h2 id="capTitle"></h2>
+   <p id="capBody"></p>
+   <pre id="capCode" hidden></pre>
+  </div>
+ </section>
+</main>
+<footer>
+ <div class="ctl">
+  <button id="prev" aria-label="Previous step">←</button>
+  <button id="play" class="play" aria-label="Play">Play</button>
+  <button id="next" aria-label="Next step">→</button>
+  <button id="spd" class="spd" aria-label="Playback speed">1×</button>
+ </div>
+ <div class="prog" id="prog"></div>
+ <div class="hint">← → step · Space play/pause</div>
+</footer>
+</div>
+<script>
+(function(){
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+
+/* ---------- the board ---------- */
+const Z={
+ aws:{x:30,y:170,w:530,h:510,t:"AWS · trust domain aws.example"},
+ gcp:{x:640,y:170,w:530,h:510,t:"GCP · trust domain gcp.example"},
+ ec2:{x:52,y:362,w:486,h:140,t:"EC2 instance i-0a1b2c3d",dash:1}
+};
+const N={
+ alice:{x:110,y:75,w:150,L:"k",label:"Alice",sub:"employee, on a laptop"},
+ idp:{x:380,y:75,w:186,L:"b",label:"Identity provider",sub:"OIDC sign-in + MFA"},
+ as:{x:680,y:75,w:214,L:"b",label:"Authorization server",sub:"token exchange · RFC 8693"},
+ caep:{x:1000,y:75,w:200,L:"r",label:"HR & risk signals",sub:"CAEP events over SSF"},
+ spireA:{x:150,y:250,L:"b",label:"SPIRE server",sub:"signs for aws.example"},
+ awsApi:{x:400,y:250,L:"k",label:"AWS APIs",sub:"IMDS · EC2 · signing cert"},
+ spireG:{x:820,y:250,L:"b",label:"SPIRE server",sub:"signs for gcp.example"},
+ audit:{x:1060,y:250,L:"k",label:"Decision log",sub:"audit stream"},
+ spAgent:{x:150,y:432,L:"b",label:"SPIRE agent",sub:"on this instance"},
+ agent:{x:400,y:432,L:"k",label:"payments-agent",sub:"AI agent process"},
+ action:{x:720,y:432,w:190,h:52,L:"k",label:"insert a payment",sub:""},
+ gw:{x:760,y:432,L:"g",label:"Payments gateway",sub:"GCP service"},
+ db:{x:1060,y:432,L:"k",label:"Postgres",sub:"payments DB"},
+ secret:{x:400,y:600,w:200,L:"r",label:"DB_PASSWORD",sub:"env var · 14 months old"},
+ pdp:{x:760,y:600,L:"a",label:"Local PDP",sub:"Cedar + Dogwood"},
+ pip:{x:1040,y:600,L:"a",label:"Context cache",sub:"local, streamed in"}
+};
+for(const k in N){N[k].w=N[k].w||180;N[k].h=N[k].h||64;N[k].id=k}
+
+const FED=[[150,150],[820,150]];
+const IDPV=[[548,140],[548,360]];
+const CAEPV=[[1162,75],[1162,600]];
+
+const CH=["The question","Prove the machine","Prove the workload","Act for a person","Cross clouds","Decide","Reach the data","When things change"];
+
+/* ---------- the steps ---------- */
+const S=[
+/* 1 The question */
+{ch:0,add:["agent","action","db"],
+ labels:{agent:["AI agent","the one asking"],action:["insert a payment",""],db:["payments table","the thing touched"]},
+ tags:{agent:"principal",action:"action",db:"resource"},
+ e:[{f:"agent",t:"action",c:"k"},{f:"action",t:"db",c:"k"}],
+ title:"Every access is one sentence",
+ body:"A principal wants to perform an action on a resource. Everything that follows exists to answer one question about that sentence, quickly and correctly: should this be allowed, right now?"},
+{ch:0,zones:["aws","gcp"],
+ labels:{agent:["payments-agent","AI agent on EC2"],db:["Postgres","payments DB on GCP"]},
+ focus:["agent","db"],
+ title:"Make it concrete",
+ body:"The agent runs on a virtual machine in AWS. The database runs in Google Cloud. Different clouds, networks and administrators. They share no identity system and no network trust by default."},
+{ch:0,add:["secret"],state:{secret:"warn"},
+ e:[{f:"agent",t:"db",l:"user=app password=••••",c:"r"}],focus:["secret"],
+ title:"The old way: a shared secret",
+ body:"The classic setup is a database password in an environment variable. It's a bearer secret: anyone who copies it becomes the app. It lives for months, every replica shares it, and it says nothing about who is acting or why.",
+ code:"DB_URL=postgres://app:Sup3rS3cret@db.gcp.internal/payments"},
+{ch:0,remove:["secret","action"],zones:["ec2"],focus:["agent","db"],
+ title:"The goal: no stored secret at all",
+ body:"Instead, the agent proves who it is from facts about where and how it runs, receives a short-lived credential it never has to store, and every request is checked against policy at the moment it's made. Next, we build that one piece at a time."},
+/* 2 Prove the machine */
+{ch:1,add:["spAgent","spireA"],focus:["spAgent","spireA"],
+ title:"Two SPIRE pieces",
+ body:"SPIRE is the reference implementation of SPIFFE. A server signs identities for one trust domain (here, aws.example). An agent on every machine hands identities out locally. The agent starts with nothing, so first it must prove which machine it's on."},
+{ch:1,add:["awsApi"],
+ e:[{f:"spAgent",t:"awsApi",l:"GET identity document",c:"k",lo:[62,-10]},{f:"awsApi",t:"spAgent",l:"signed document",c:"k",lo:[-72,-26]}],
+ title:"Ask the cloud for a signed fact",
+ body:"The SPIRE agent reads the instance identity document from the EC2 metadata service (IMDSv2 at 169.254.169.254). AWS signs it. Only code running on this instance can fetch it.",
+ code:'{ "accountId": "111122223333", "region": "us-east-1",\n  "instanceId": "i-0a1b2c3d", "imageId": "ami-0f3c..." }\n+ signature by AWS'},
+{ch:1,e:[{f:"spAgent",t:"spireA",l:"attest: aws_iid",c:"b"}],
+ title:"Node attestation",
+ body:"The agent sends the signed document to the SPIRE server over TLS. The server checks the signature with AWS's public certificate, and rejects a document that has already been used, so it can't be replayed from another host."},
+{ch:1,e:[{f:"spireA",t:"awsApi",l:"DescribeInstances",c:"k"},{f:"awsApi",t:"spireA",l:"tags, SGs, state",c:"k"}],
+ title:"The server double-checks with AWS",
+ body:"Using its own IAM role, the server asks the EC2 API whether i-0a1b2c3d exists and is running, and which tags, security groups and IAM role it has. These facts become selectors that registration entries can match on."},
+{ch:1,e:[{f:"spireA",t:"spAgent",l:"node SVID",c:"b",flip:1}],badge:{spAgent:["node SVID","b"]},
+ link:[{f:"spAgent",t:"spireA"}],
+ title:"The machine now has an identity",
+ body:"The server issues the SPIRE agent its own certificate, called a node SVID. From now on the agent uses it to authenticate to the server and renews it automatically. No password was ever installed on the instance.",
+ code:"spiffe://aws.example/spire/agent/aws_iid/111122223333/us-east-1/i-0a1b2c3d"},
+/* 3 Prove the workload */
+{ch:2,e:[{f:"spireA",t:"spAgent",l:"entries + trust bundle",c:"b",flip:1}],
+ title:"What may run on this machine",
+ body:"The server sends the registration entries that apply to this node: which SPIFFE IDs may be issued here, and which selectors a process must match. It also sends the trust bundle, the CA certificates used to verify aws.example identities.",
+ code:"entry  spiffe://aws.example/payments-agent\nparent this node\nselect unix:uid:1001\n       unix:path:/opt/agent/bin/agent\n       unix:sha256:9f2c…"},
+{ch:2,e:[{f:"agent",t:"spAgent",lo:[0,50],l:"Workload API",c:"b"}],focus:["agent","spAgent"],
+ title:"The agent process asks: who am I?",
+ body:"When payments-agent starts, it calls the SPIFFE Workload API on a Unix domain socket. It sends no credential, because it doesn't have one. The SPIRE agent has to work out who is calling."},
+{ch:2,e:[{f:"spAgent",t:"agent",lo:[0,50],l:"inspect caller",c:"k",dash:1}],
+ title:"Workload attestation",
+ body:"Through the socket, the SPIRE agent asks the kernel for the caller's process ID (SO_PEERCRED), then reads its user, binary path and hash from /proc. On Kubernetes it would ask the kubelet for the pod, namespace and service account instead.",
+ code:"pid 4182 → uid 1001\n           path /opt/agent/bin/agent\n           sha256 9f2c…   ✓ matches entry"},
+{ch:2,e:[{f:"spAgent",t:"agent",lo:[0,50],l:"X.509-SVID",c:"b"}],badge:{agent:["SVID · 1h","b"]},
+ link:[{f:"agent",t:"spAgent"}],
+ title:"Selectors match, so the SVID is issued",
+ body:"The facts match the entry, so the SPIRE agent issues an X.509-SVID: a certificate whose only identity is a SPIFFE ID. The private key is created on this host and never leaves it. The certificate lasts about an hour and rotates at half its lifetime. The agent can also get a JWT-SVID for systems that only accept JWTs.",
+ code:"URI SAN   spiffe://aws.example/payments-agent\nNot After now + 1h\nKey       EC P-256, in memory only"},
+/* 4 Act for a person */
+{ch:3,add:["alice","idp"],e:[{f:"alice",t:"idp",l:"sign in + MFA",c:"b"}],focus:["alice","idp"],
+ title:"A person asks the agent to act",
+ body:"Alice asks the agent to pay ACME 60,000. She signs in at the company identity provider using OpenID Connect: the authorization code flow with PKCE, plus MFA. The identity provider vouches for who Alice is."},
+{ch:3,e:[{f:"idp",t:"agent",l:"Alice's access token",c:"b",via:IDPV,lo:[100,0]}],
+ title:"Alice's token reaches the agent",
+ body:"The agent receives an access token for Alice, a signed JWT. If it passed that token straight to the payments service, it would be fully impersonating Alice, for anything she can do, until the token expires. So it doesn't."},
+{ch:3,add:["as"],e:[{f:"agent",t:"as",l:"token exchange",c:"b"}],focus:["agent","as"],
+ title:"Exchange it for a narrow token (RFC 8693)",
+ body:"The agent calls the authorization server. It presents Alice's token as the subject and its own JWT-SVID as the actor, and asks only for this one task. The server checks whether this agent may act for Alice on this kind of task.",
+ code:"grant_type=urn:ietf:params:oauth:grant-type:token-exchange\nsubject_token=<Alice's token>\nactor_token=<JWT-SVID: payments-agent>\naudience=payments-gateway\nauthorization_details=[{type:payment, creditor:ACME, max:60000}]"},
+{ch:3,e:[{f:"as",t:"agent",l:"delegated token",c:"b"}],badge:{agent:["SVID · token 5m","b"]},
+ title:"Two names, one task, five minutes",
+ body:"The new token says for whom (sub), who is acting (act), exactly what is allowed (authorization_details), and for which service (aud). Its cnf claim binds it to the agent's certificate, so a stolen copy is useless on its own.",
+ code:'{ "sub": "alice",\n  "act": { "sub": "spiffe://aws.example/payments-agent" },\n  "aud": "payments-gateway", "exp": now+300,\n  "authorization_details": [{ "type":"payment",\n     "creditor":"ACME", "max":60000, "count":1 }],\n  "cnf": { "x5t#S256": "<hash of agent SVID>" } }'},
+/* 5 Cross clouds */
+{ch:4,add:["spireG","gw"],tags:{gw:"PEP"},
+ e:[{f:"spireA",t:"spireG",l:"bundle aws.example",c:"b",via:FED,lo:[0,-14]},{f:"spireG",t:"spireA",l:"bundle gcp.example",c:"b",via:FED.slice().reverse(),lo:[0,18]}],
+ link:[{f:"spireA",t:"spireG",via:FED}],focus:["spireA","spireG"],
+ title:"Federate the two trust domains",
+ body:"GCP runs its own SPIRE server for gcp.example. Each server fetches the other's trust bundle from an HTTPS bundle endpoint (the https_spiffe profile) and refreshes it on a schedule. Each side can now verify the other's identities, but neither can issue them."},
+{ch:4,e:[{f:"spireA",t:"spAgent",l:"+ gcp.example CA",c:"b",flip:1},{f:"spireG",t:"gw",l:"SVID + aws.example CA",c:"b"}],
+ badge:{gw:["SVID","b"]},link:[{f:"spireG",t:"gw"}],
+ title:"Each side learns to verify the other",
+ body:"The federated bundles reach the workloads. payments-agent now holds the CA for gcp.example. The gateway, attested the same way on GCP (gcp_iit instead of aws_iid), holds its own SVID and the CA for aws.example."},
+{ch:4,e:[{f:"agent",t:"gw",l:"ClientHello + SVID",c:"g"},{f:"gw",t:"agent",l:"ServerHello + SVID",c:"g"}],
+ link:[{f:"agent",t:"gw",c:"g"}],focus:["agent","gw"],
+ title:"Mutual TLS handshake",
+ body:"The agent opens a TLS 1.3 connection to the gateway. Both sides send certificates and prove they hold the private keys. Each checks the other's chain against that trust domain's bundle: the gateway verifies the agent with aws.example's CA, not its own."},
+{ch:4,focus:["gw"],state:{gw:"ok"},
+ title:"Authenticated is not authorized",
+ body:"A valid certificate only proves a name. The gateway then checks the name itself: only spiffe://aws.example/payments-agent may call this route. Any other workload in aws.example would be refused here, even with a perfectly valid certificate.",
+ code:"peer = spiffe://aws.example/payments-agent   ✓ allowed caller"},
+{ch:4,state:{gw:null},e:[{f:"agent",t:"gw",l:"POST /payments + token",c:"g"}],
+ title:"Send the request",
+ body:"Over that connection, the agent sends the payment request with the delegated token in the Authorization header.",
+ code:'POST /payments\nAuthorization: Bearer eyJhbGciOiJFUzI1NiIs…\n{ "creditor": "ACME", "amount": 60000 }'},
+{ch:4,focus:["gw"],
+ title:"Verify the token, without a network call",
+ body:"The gateway checks the JWT signature against the authorization server's public keys (JWKS, cached), then the expiry, audience and issuer. Finally it compares cnf to the hash of the client certificate on this connection. If they match, the token is being used by the workload it was issued to.",
+ code:"signature ✓  iss ✓  aud = payments-gateway ✓\nexp in 287 s ✓\ncnf == sha256(peer certificate) ✓"},
+/* 6 Decide */
+{ch:5,add:["pdp"],tags:{pdp:"PDP"},e:[{f:"gw",t:"pdp",l:"authorize(P, A, R, C)",c:"a"}],link:[{f:"gw",t:"pdp"}],
+ title:"The gateway asks a local decision point",
+ body:"The gateway is the policy enforcement point (PEP). It builds the four-part request and asks the policy decision point (PDP) running beside it, as a sidecar or library. There's no call across the WAN on the hot path.",
+ code:'principal  Agent::"payments-agent" for User::"alice"\naction     Action::"payment.create"\nresource   Account::"ops-4411"\ncontext    { amount: 60000, creditor: "ACME", … }'},
+{ch:5,add:["pip","caep"],tags:{pip:"PIP"},
+ e:[{f:"caep",t:"pip",l:"event stream",c:"r",via:CAEPV},{f:"pdp",t:"pip",l:"lookup",c:"a"},{f:"pip",t:"pdp",l:"facts + ages",c:"a"}],
+ link:[{f:"pdp",t:"pip"},{f:"caep",t:"pip",via:CAEPV}],
+ title:"Context comes from a local cache",
+ body:"The decision needs facts: Alice's employment status, session risk, account limits, spend so far today. These were streamed into a local cache before the request arrived. Lookup happens in memory, and every fact carries its age and a staleness budget.",
+ code:"alice.status  active   age 4 s    budget 60 s ✓\nsession.risk  low      age 11 s   budget 30 s ✓\nspend_24h     12,500   age 0.2 s  budget 5 s  ✓"},
+{ch:5,focus:["pdp"],
+ title:"Cedar evaluates policy",
+ body:"Cedar finds every permit and forbid policy that applies. The default is deny, any matching forbid wins, and the order of policies doesn't matter. Here a permit matches (an agent acting for an active employee, within the delegated amount) and no forbid does.",
+ code:'permit (principal is Agent,\n        action == Action::"payment.create", resource)\nwhen { context.delegation.max >= context.amount &&\n       context.subject.status == "active" };\n→ Allow  (delegated-payments)   0.08 ms'},
+{ch:5,focus:["pdp","pip"],
+ title:"Dogwood checks history",
+ body:"Some rules depend on time: total sent in the last 24 hours must stay under 100,000, and no payment may go out if the account was frozen within the last hour. Dogwood keeps each principal's history and evaluates these temporal rules locally.",
+ code:"sum(last 24h) 12,500 + 60,000 = 72,500 ≤ 100,000 ✓\nnot formerly-within 1h: account.frozen ✓\n→ Allow"},
+{ch:5,add:["audit"],state:{pdp:"ok"},
+ e:[{f:"pdp",t:"gw",l:"Allow + reasons",c:"a"},{f:"gw",t:"audit",l:"decision record (async)",c:"k",lo:[24,-30]}],
+ title:"Allow, with reasons, and logged",
+ body:"The PDP returns Allow plus the policies that decided it. The gateway writes a decision record (who, what, which policies, which facts and how old they were) to the audit stream asynchronously, off the request path."},
+/* 7 Reach the data */
+{ch:6,state:{pdp:null},e:[{f:"spireG",t:"db",l:"server SVID",c:"b"}],badge:{db:["SVID","b"]},focus:["spireG","db"],
+ title:"The database has a workload identity too",
+ body:"Postgres's server certificate is also an SVID, written to disk by spiffe-helper and reloaded when it rotates. Postgres is set to require client certificates (clientcert=verify-full) and trusts the gcp.example bundle.",
+ code:"# pg_hba.conf\nhostssl payments gw_role 10.0.0.0/8 cert clientcert=verify-full map=spiffe"},
+{ch:6,e:[{f:"gw",t:"db",l:"mTLS + INSERT",c:"g"}],link:[{f:"gw",t:"db",c:"g"}],
+ title:"Gateway to Postgres, with its own identity",
+ body:"The gateway connects using its own SVID, not the agent's and not a password. pg_ident maps the SPIFFE ID in its certificate to a narrow role that can insert payments and do nothing else.",
+ code:"# pg_ident.conf\nspiffe  /^spiffe://gcp\\.example/payments-gateway$  gw_role\n\nSET app.on_behalf_of = 'alice';\nINSERT INTO payments (creditor, amount) VALUES ('ACME', 60000);"},
+{ch:6,state:{db:"ok"},e:[{f:"db",t:"gw",l:"INSERT 0 1",c:"g"},{f:"gw",t:"agent",l:"201 Created",c:"g"}],
+ title:"Done, in milliseconds",
+ body:"The row is written with Alice recorded as the requester and the agent as the actor. Authorization added only a few milliseconds end to end, because attestation and token issuance happened ahead of time and the decision was made locally."},
+/* 8 When things change */
+{ch:7,state:{db:null},e:[{f:"caep",t:"pip",l:"session-revoked",c:"r",via:CAEPV}],badge:{pip:["alice: revoked","r"]},focus:["caep","pip"],
+ title:"Something changes mid-session",
+ body:"Ten seconds later, risk detection flags Alice's session as hijacked (or HR ends her access). The identity provider emits a CAEP session-revoked event over the Shared Signals Framework. It travels a priority lane and reaches every subscribed cache in about a second."},
+{ch:7,e:[{f:"agent",t:"gw",l:"POST /payments (same token)",c:"g"},{f:"gw",t:"pdp",l:"authorize",c:"a"},{f:"pdp",t:"gw",l:"Deny",c:"r"}],
+ state:{pdp:"deny",gw:"deny"},
+ title:"The next request is denied, before the token expires",
+ body:"The agent's token is still cryptographically valid for four more minutes. That no longer matters: the PDP sees that Alice's session is revoked, and a forbid policy matches. Revocation doesn't wait for expiry.",
+ code:'forbid (principal, action, resource)\nwhen { context.subject.session == "revoked" };\n→ Deny  (revoked-session)'},
+{ch:7,state:{pdp:null,gw:null},badge:{pip:null},e:[{f:"spAgent",t:"agent",lo:[0,50],l:"new SVID",c:"b"}],focus:["spAgent","agent"],
+ title:"Credentials rotate on their own",
+ body:"At half its lifetime, the agent's SVID is replaced with a new key and certificate, pushed over the Workload API. Connections pick it up without restarts. Nobody files a ticket to rotate anything, and no secret sits on disk waiting to leak."},
+{ch:7,state:{spireA:"down"},badge:{spireA:["unreachable","s"]},focus:["spireA","agent","gw","pdp","pip"],
+ title:"When parts fail",
+ body:"If the SPIRE server is unreachable, agents keep serving the SVIDs they already have until they expire, so short outages go unnoticed. The PDP and cache are local, so a network blip doesn't stop decisions. If a fact grows older than its budget, rules that depend on it fail closed."},
+{ch:7,state:{spireA:null},badge:{spireA:null},focus:"all",
+ title:"The whole picture",
+ body:"The cloud vouches for the machine. The kernel vouches for the workload. The identity provider vouches for the person. Delegation is narrowed to a single task, and every hop is mutually authenticated. Each request is decided locally against fresh facts, and access is revoked the moment those facts change."}
+];
+
+/* ---------- cumulative state ---------- */
+function stateAt(i){
+ const st={vis:new Set(),zones:new Set(),labels:{},tags:{},badge:{},state:{},links:[]};
+ for(let j=0;j<=i;j++){
+  const s=S[j];
+  (s.add||[]).forEach(n=>st.vis.add(n));
+  (s.remove||[]).forEach(n=>st.vis.delete(n));
+  (s.zones||[]).forEach(z=>st.zones.add(z));
+  Object.assign(st.labels,s.labels||{});Object.assign(st.tags,s.tags||{});
+  for(const k in (s.badge||{})){if(s.badge[k]===null)delete st.badge[k];else st.badge[k]=s.badge[k]}
+  for(const k in (s.state||{})){if(s.state[k]===null)delete st.state[k];else st.state[k]=s.state[k]}
+  (s.link||[]).forEach(l=>st.links.push(l));
+ }
+ st.links=st.links.filter(l=>st.vis.has(l.f)&&st.vis.has(l.t));
+ return st;
+}
+
+/* ---------- geometry ---------- */
+function clip(n,px,py){ // point on n's border toward (px,py)
+ const dx=px-n.x,dy=py-n.y,hw=n.w/2+5,hh=n.h/2+5;
+ if(!dx&&!dy)return[n.x,n.y];
+ const t=Math.min(dx?hw/Math.abs(dx):1e9,dy?hh/Math.abs(dy):1e9);
+ return[n.x+dx*t,n.y+dy*t];
+}
+function geom(e){
+ const A=N[e.f],B=N[e.t];
+ if(e.via){
+  const v=e.via;const p=[clip(A,v[0][0],v[0][1]),...v,clip(B,v[v.length-1][0],v[v.length-1][1])];
+  return p;
+ }
+ let a=clip(A,B.x,B.y),b=clip(B,A.x,A.y);
+ const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*7,ny=dx/L*7;
+ return[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny]];
+}
+function plen(p){let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return s}
+function pat(p,d){for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d<=l){const t=l?d/l:0;return[p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]}d-=l}return p[p.length-1]}
+const dstr=p=>"M"+p.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" L");
+function el(t,a,parent){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(parent)parent.appendChild(e);return e}
+const tw=(s,px)=>s.length*px;
+
+/* ---------- build static layers ---------- */
+const gZ=$("zones"),gN=$("nodes"),gL=$("links"),gE=$("edges");
+const zEl={},nEl={};
+for(const k in Z){const z=Z[k];const g=el("g",{class:"zone hide"+(z.dash?" dash":"")},gZ);
+ el("rect",{x:z.x,y:z.y,width:z.w,height:z.h,rx:16},g);
+ const t=el("text",{x:z.x+16,y:z.dash?z.y+22:z.y+z.h-16},g);t.textContent=z.t;zEl[k]=g}
+for(const k in N){const n=N[k];const g=el("g",{class:"node hide L-"+n.L,transform:`translate(${n.x},${n.y})`},gN);
+ el("rect",{class:"box",x:-n.w/2,y:-n.h/2,width:n.w,height:n.h,rx:12},g);
+ const tg=el("text",{class:"tag",x:-n.w/2+2,y:-n.h/2-9},g);
+ const lb=el("text",{class:"lbl","text-anchor":"middle",y:-3},g);
+ const sb=el("text",{class:"sub","text-anchor":"middle",y:17},g);
+ const bd=el("g",{class:"badge"},g);
+ nEl[k]={g,tg,lb,sb,bd}}
+
+function renderNodes(st,focus){
+ for(const k in N){const n=N[k],E=nEl[k];
+  const vis=st.vis.has(k);
+  const lab=st.labels[k]||[n.label,n.sub];
+  E.lb.textContent=lab[0];E.sb.textContent=lab[1]||"";
+  E.lb.setAttribute("y",lab[1]?-3:6);
+  E.tg.textContent=st.tags[k]||"";
+  let cls="node L-"+n.L;
+  if(!vis)cls+=" hide";
+  else if(focus&&!focus.has(k))cls+=" dim";
+  else if(focus)cls+=" focus";
+  if(st.state[k])cls+=" s-"+st.state[k];
+  E.g.setAttribute("class",cls);
+  E.bd.innerHTML="";
+  let b=st.badge[k];
+  if(st.state[k]==="deny")b=["DENY","r"];
+  if(st.state[k]==="ok")b=["✓ "+(k==="pdp"?"Allow":k==="db"?"written":"caller ok"),"g"];
+  if(b){const w=tw(b[0],7.3)+18;
+   E.bd.setAttribute("class","badge bd-"+b[1]);
+   E.bd.setAttribute("transform",`translate(${n.w/2-w+10},${-n.h/2-11})`);
+   el("rect",{width:w,height:22,rx:11},E.bd);
+   const t=el("text",{x:w/2,y:15,"text-anchor":"middle"},E.bd);t.textContent=b[0]}
+ }
+ for(const k in Z)zEl[k].setAttribute("class","zone"+(Z[k].dash?" dash":"")+(st.zones.has(k)?"":" hide"));
+}
+function renderLinks(st){
+ gL.innerHTML="";
+ st.links.forEach(l=>{const g=el("g",{class:"link"+(l.c?" c-"+l.c:"")},gL);
+  const A=N[l.f],B=N[l.t];
+  const p=l.via?geom(l):[clip(A,B.x,B.y),clip(B,A.x,A.y)];
+  el("path",{d:dstr(p)},g)});
+}
+
+/* ---------- edges (animated) ---------- */
+let active=[],t0=0,cycle=3000;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function buildEdges(s){
+ gE.innerHTML="";active=[];
+ (s.e||[]).forEach((e,i)=>{
+  const p=geom(e),L=plen(p);
+  const g=el("g",{class:"edge c-"+e.c+(e.dash?" dash":""),opacity:0},gE);
+  const path=el("path",{d:dstr(p),"marker-end":"url(#ar-"+e.c+")"},g);
+  if(!e.dash){path.style.strokeDasharray=L+" "+L;path.style.strokeDashoffset=L}
+  let lab=null;
+  if(e.l){
+   // label at middle of the longest segment, offset to the left of travel
+   let best=1,bl=0;for(let j=1;j<p.length;j++){const l=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);if(l>bl){bl=l;best=j}}
+   const a=p[best-1],b=p[best],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+   const dx=b[0]-a[0],dy=b[1]-a[1],LL=Math.hypot(dx,dy)||1,fl=e.flip?-1:1,nx=-dy/LL*fl,ny=dx/LL*fl;
+   const w=tw(e.l,7.5)+16,h=24;
+   let cx=mx+nx*(16+(Math.abs(nx)>.5?w/2:h/2)),cy=my+ny*(16+(Math.abs(nx)>.5?w/2:h/2));
+   if(e.lo){cx=mx+e.lo[0];cy=my+e.lo[1]}
+   lab=el("g",{transform:`translate(${cx-w/2},${cy-h/2})`},g);lab._box=[cx-w/2,cy-h/2,cx+w/2,cy+h/2];
+   el("rect",{class:"lp",width:w,height:h,rx:7},lab);
+   const t=el("text",{x:w/2,y:16.5,"text-anchor":"middle"},lab);t.textContent=e.l;
+  }
+  const pk=el("circle",{class:"pk",r:7,opacity:0},g);
+  active.push({e,p,L,g,path,pk,i,box:lab&&lab._box});
+ });
+ const n=active.length;cycle=Math.max(n*1500+1800,3200);
+ t0=performance.now();
+}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tickEdges(now){
+ const t=now-t0;
+ active.forEach(a=>{
+  const st=a.i*1500,T=1100;
+  const first=t-st;
+  if(first<0){a.g.setAttribute("opacity",0);return}
+  a.g.setAttribute("opacity",1);
+  if(!a.e.dash)a.path.style.strokeDashoffset=reduce?0:Math.max(0,a.L*(1-ease(Math.min(1,first/T))));
+  if(reduce){a.pk.setAttribute("opacity",0);return}
+  const c=(t-st)%cycle;
+  if(c<T){const q=pat(a.p,a.L*ease(c/T));a.pk.setAttribute("cx",q[0]);a.pk.setAttribute("cy",q[1]);a.pk.setAttribute("opacity",1)}
+  else a.pk.setAttribute("opacity",0);
+ });
+}
+
+/* ---------- camera ---------- */
+const svg=$("board");let vb=[0,0,1200,700],vbFrom=vb.slice(),vbTo=vb.slice(),vbT=0;
+function bbox(ids,st,withZones){
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ const add=(a,b,c,d)=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d)};
+ ids.forEach(k=>{const n=N[k];add(n.x-n.w/2,n.y-n.h/2-26,n.x+n.w/2,n.y+n.h/2)});
+ if(withZones)st.zones.forEach(k=>{const z=Z[k];add(z.x,z.y,z.x+z.w,z.y+z.h)});
+ return[x0,y0,x1,y1];
+}
+function camTarget(i,st,focus){
+ const r=svg.getBoundingClientRect();const narrow=r.width<700;
+ let b;
+ if(narrow&&focus){const ids=[...focus].filter(k=>st.vis.has(k));
+  (S[i].e||[]).forEach(e=>{ids.push(e.f,e.t)});
+  b=bbox(ids,st,false);
+  active.forEach(a=>{if(a.box){b[0]=Math.min(b[0],a.box[0]);b[1]=Math.min(b[1],a.box[1]);b[2]=Math.max(b[2],a.box[2]);b[3]=Math.max(b[3],a.box[3])}});
+  (S[i].e||[]).forEach(e=>{if(e.via)e.via.forEach(v=>{b[0]=Math.min(b[0],v[0]);b[1]=Math.min(b[1],v[1]);b[2]=Math.max(b[2],v[0]);b[3]=Math.max(b[3],v[1])})});
+ }else b=bbox([...st.vis],st,true);
+ const pad=narrow?30:40;
+ let x=b[0]-pad,y=b[1]-pad,w=b[2]-b[0]+pad*2,h=b[3]-b[1]+pad*2;
+ const minW=narrow?440:860;if(w<minW){x-=(minW-w)/2;w=minW}
+ const asp=r.width/Math.max(1,r.height);
+ if(w/h>asp){const nh=w/asp;y-=(nh-h)/2;h=nh}else{const nw=h*asp;x-=(nw-w)/2;w=nw}
+ return[x,y,w,h];
+}
+function setCam(t,instant){vbFrom=vb.slice();vbTo=t;vbT=instant||reduce?-1:performance.now()}
+function tickCam(now){
+ if(vbT===-1){vb=vbTo.slice();vbT=0}
+ else if(vbT){const k=Math.min(1,(now-vbT)/900),e=ease(k);vb=vbFrom.map((v,j)=>v+(vbTo[j]-v)*e);if(k>=1)vbT=0}
+ svg.setAttribute("viewBox",vb.map(v=>v.toFixed(1)).join(" "));
+}
+
+/* ---------- captions + progress ---------- */
+const prog=$("prog");const ticks=[];const chapEls=[];
+CH.forEach((c,ci)=>{const ids=S.map((s,i)=>s.ch===ci?i:-1).filter(i=>i>=0);
+ const d=document.createElement("div");d.className="chap";d.style.setProperty("--n",ids.length);
+ const tk=document.createElement("div");tk.className="ticks";
+ ids.forEach(i=>{const b=document.createElement("button");b.setAttribute("aria-label",`Step ${i+1}: ${S[i].title}`);b.title=S[i].title;b.onclick=()=>{go(i);};tk.appendChild(b);ticks[i]=b});
+ const sp=document.createElement("span");sp.textContent=c;
+ d.append(tk,sp);prog.appendChild(d);chapEls.push(d)});
+
+let cur=-1,capTimer=null;
+function caption(i){
+ const s=S[i],box=$("capIn");
+ box.classList.add("out");
+ clearTimeout(capTimer);
+ capTimer=setTimeout(()=>{
+  $("capKick").innerHTML=`<span class="dot"></span><span>Chapter ${s.ch+1} · ${CH[s.ch]}</span><span>· Step ${i+1} of ${S.length}</span>`;
+  $("capTitle").textContent=s.title;$("capBody").textContent=s.body;
+  const c=$("capCode");if(s.code){c.textContent=s.code;c.hidden=false}else c.hidden=true;
+  box.classList.remove("out");
+ },cur<0?0:260);
+}
+function go(i,instant){
+ i=Math.max(0,Math.min(S.length-1,i));
+ const s=S[i],st=stateAt(i);
+ let focus=null;
+ if(s.focus==="all")focus=null;
+ else{
+  const f=new Set(s.focus||[]);
+  (s.e||[]).forEach(e=>{f.add(e.f);f.add(e.t)});
+  (s.add||[]).forEach(n=>f.add(n));
+  focus=f.size?f:null;
+ }
+ renderNodes(st,focus);renderLinks(st);buildEdges(s);
+ setCam(camTarget(i,st,focus),instant);
+ caption(i);cur=i;
+ ticks.forEach((b,j)=>b.className=j<i?"done":j===i?"on":"");
+ chapEls.forEach((d,ci)=>d.classList.toggle("cur",ci===s.ch));
+ try{history.replaceState(null,"","#step-"+(i+1))}catch(e){}
+ schedule();
+}
+
+/* ---------- playback ---------- */
+let playing=false,speed=1,timer=null;
+const speeds=[1,0.75,0.5];
+function durOf(i){const s=S[i];return(5200+s.body.length*42+(s.code?s.code.split("\n").length*800:0)+(s.e||[]).length*1100)/speed}
+function schedule(){clearTimeout(timer);if(!playing)return;
+ timer=setTimeout(()=>{if(cur<S.length-1)go(cur+1);else setPlay(false)},durOf(cur))}
+function setPlay(p){playing=p;const b=$("play");b.textContent=p?"Pause":(cur>=S.length-1?"Replay":"Play");b.setAttribute("aria-label",p?"Pause":"Play");$("start").classList.add("gone");schedule()}
+$("play").onclick=()=>{if(!playing&&cur>=S.length-1){go(0);}setPlay(!playing)};
+$("startBtn").onclick=()=>{setPlay(true)};
+$("prev").onclick=()=>{go(cur-1)};
+$("next").onclick=()=>{go(cur+1)};
+$("spd").onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];$("spd").textContent=speed+"×";schedule()};
+document.addEventListener("keydown",e=>{
+ if(e.target.closest&&e.target.closest("input,textarea"))return;
+ if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();go(cur+1);$("start").classList.add("gone")}
+ else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();go(cur-1)}
+ else if(e.key===" "||e.key==="k"){e.preventDefault();$("play").click()}
+ else if(e.key==="Home"){go(0)}else if(e.key==="End"){go(S.length-1)}
+});
+let tx=null;svg.addEventListener("touchstart",e=>{tx=e.touches[0].clientX},{passive:true});
+svg.addEventListener("touchend",e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50){go(cur+(d<0?1:-1));$("start").classList.add("gone")}tx=null});
+addEventListener("resize",()=>{if(cur>=0){const s=S[cur],st=stateAt(cur);let f=null;if(s.focus!=="all"){f=new Set(s.focus||[]);(s.e||[]).forEach(e=>{f.add(e.f);f.add(e.t)});(s.add||[]).forEach(n=>f.add(n));if(!f.size)f=null}setCam(camTarget(cur,st,f),true)}});
+
+function frame(now){tickEdges(now);tickCam(now);requestAnimationFrame(frame)}
+const m=location.hash.match(/step-(\d+)/);
+go(m?parseInt(m[1],10)-1:0,true);
+if(m)$("start").classList.add("gone");
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+id,metric,area,unit,this_week,last_week,goal,better,legacy_baseline,definition
+decisions_m,Decisions served,Scale,M,1180,1105,,higher,,"Authorization decisions answered by all decision points this week, in millions"
+decision_p99_ms,Decision latency p99,Speed,ms,1.9,1.8,2.0,lower,38,Time from request to decision at the enforcement point; legacy = LDAP group lookup plus token introspection
+availability_pct,Decision availability,Reliability,%,99.998,99.999,99.99,higher,99.95,"Share of requests answered within the latency budget, all cells"
+propagation_p99_s,"Entitlement change to enforced, p99",Freshness,s,6,7,10,lower,14400,From a grant or HR change in the source system to every decision point using it; legacy = nightly IGA sync and group refresh
+revocation_p99_s,"Revocation to blocked, p99",Freshness,s,1.8,2.1,5,lower,28800,From a leaver or compromise event to every decision point denying; legacy = session and token lifetime
+stale_decisions_pct,Decisions past staleness budget,Freshness,%,0.03,0.02,0.05,lower,,Share of decisions made with facts older than the action's staleness budget (served by fallback rules)
+svid_coverage_pct,Workloads on SPIFFE identity,Credentials,%,46,43,50,higher,0,Share of production workloads authenticating with SVIDs instead of stored secrets
+standing_secrets,Standing secrets remaining,Credentials,count,27900,29100,25000,lower,41200,"Static passwords, API keys and keytabs still in use by workloads"
+late_rotations,Certificates past 75% of life,Credentials,count,3,41,0,lower,,Workloads whose SVID has not renewed by 75% of its lifetime: renewals failing silently
+unused_perms_pct,Grants unused for 90 days,Least privilege,%,44,46,30,lower,58,Share of granted permissions not exercised in 90 days
+agent_delegated_pct,Agent calls with delegation token,Agents,%,93,91,100,higher,0,"Agent tool calls carrying both the agent's identity and the human's, via token exchange"
+task_scope_denies,Agent calls outside task scope,Agents,count,412,388,,watch,,Agent requests denied because the action was outside the task it was given
+policy_analyzed_pct,Policy changes formally analysed,Change safety,%,100,100,100,higher,0,Share of policy changes with a Cedar Analysis diff and shadow replay before deploy
+policy_rollbacks,Policy rollbacks,Change safety,count,1,0,0,lower,,Policy deployments rolled back after canary
+who_can_access_min,Time to answer who can access X,Audit,min,4,4,15,lower,7200,Time to produce a complete access list for one resource; legacy = manual collection across apps
+cost_per_m_usd,Cost per million decisions,Efficiency,$,0.42,0.45,0.5,lower,,Compute and data-plane cost divided by decisions served

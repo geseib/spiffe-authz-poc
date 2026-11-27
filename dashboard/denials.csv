@@ -1,0 +1,7 @@
+reason_id,reason,this_week,last_week
+identity,No valid workload identity,1920,2210
+cedar_nopermit,Cedar: no rule permits,48300,47100
+cedar_forbid,Cedar: a forbid matched,6150,5980
+dogwood,Dogwood: history rule,2870,2640
+task_scope,Outside agent task scope,412,388
+stale_failclosed,"Stale data, failed closed",95,71

@@ -1,0 +1,6 @@
+n,severity,area,note,owner,next_step
+1,warn,Speed,Decision p99 reached 2.6 ms in the week of Oct 26: decision caches started cold after a us-east-1 cell redeploy. Fixed by warming caches from snapshot before taking traffic.,PDP team,Closed (COE filed)
+2,bad,Credentials,41 certificates passed 75% of life last week: one SPIRE server ran out of disk. The alarm fired before any expired; 3 remain on a host scheduled for rebuild.,Identity platform,Rebuild host by Dec 2
+3,warn,Least privilege,Unused grants at 44% against a 30% goal. Most sit in Tier 2 apps still authorizing by AD group membership.,Access governance,"Review 6,000 grants by Dec 15"
+4,warn,Change safety,1 policy rollback: a desk-transfer rule over-denied fx reads in the canary cell for 12 minutes. Shadow replay missed it because the replay day had no transfers.,Policy team,Add synthetic transfer cases to replay
+5,ok,Freshness,"Revocation p99 at 1.8 s, under the 5 s goal for the fourth straight week.",Identity platform,None

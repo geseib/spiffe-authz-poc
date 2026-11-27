@@ -125,3 +125,8 @@ bin/dogwood replay policies/dogwood/payments.dw \
 3. Add a relationship store (SpiceDB or OpenFGA) for desk, ownership and delegation facts, and feed results to Cedar as context.
 4. Run Cedar Analysis in CI to diff what each policy change newly permits.
 5. Subscribe the PDPs to CAEP/SSF events for real-time revocation.
+
+## Learning material
+
+- [`explainer/`](explainer/) — layered explainer page, presentation-mode slides, and an animated step-by-step workflow.
+- [`dashboard/`](dashboard/) — weekly-ops KPI dashboard with sample data.

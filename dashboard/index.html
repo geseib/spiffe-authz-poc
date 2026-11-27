@@ -1,0 +1,324 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ads{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.ads-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1.15;margin:0}
+.ads-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:4px 0 0}
+.ads-take{font-size:var(--cds-font-size-heading);line-height:1.45;margin:10px 0 0;max-width:70ch}
+.ads-take b{font-variant-numeric:tabular-nums}
+.ads-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.ads-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.ads-tile .lab{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ads-tile .val{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;line-height:1.2;margin:6px 0 2px;white-space:nowrap}
+.ads-tile .unit{font-size:var(--cds-font-size-body);color:var(--color-fg-muted);margin-left:3px}
+.ads-tile .meta{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.5}
+.ads-better{color:var(--color-ok)}.ads-worse{color:var(--color-bad)}.ads-flat,.ads-watch{color:var(--color-fg-muted)}
+.ads-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.ads-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-md)}
+.ads-scroll{overflow-x:auto}
+.ads-table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-body)}
+.ads-table th{text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.ads-table td{padding:7px 8px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.ads-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ads-table .area{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.ads-pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);white-space:nowrap;border:1px solid var(--color-border-line)}
+.ads-pill.on{color:var(--color-ok)}.ads-pill.near{color:var(--color-warn)}.ads-pill.missed{color:var(--color-bad)}.ads-pill.info{color:var(--color-fg-muted)}
+.ads-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--cds-gap-md)}
+.ads-chart h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0}
+.ads-chart p{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:2px 0 6px}
+.ads-fig{position:relative;min-height:170px}
+.ads-fig svg{display:block;width:100%;overflow:visible}
+.ads-ax text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.ads-ax path,.ads-ax line{stroke:var(--cds-chart-axis)}
+.ads-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:6px;padding:4px 8px;font-size:var(--cds-font-size-caption);white-space:nowrap;display:none;z-index:2}
+.ads-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:var(--cds-gap-md)}
+.ads-bar{height:14px;border-radius:3px;background:var(--cds-chart-muted);min-width:2px}
+.ads-bar.hot{background:var(--cds-chart-status-critical)}
+.ads-stack{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:4px 0}
+.ads-stack i{display:block;height:100%}
+.ads-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:8px}
+.ads-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--sw);vertical-align:-1px}
+.ads-tier{margin-bottom:12px}
+.ads-tier .row{display:flex;justify-content:space-between;gap:8px;font-size:var(--cds-font-size-body)}
+.ads-tier .cnt{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.ads-sev{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.ads-sev.ok{background:var(--color-ok)}.ads-sev.warn{background:var(--color-warn)}.ads-sev.bad{background:var(--color-bad)}
+.ads-defs dt{font-weight:var(--cds-font-weight-medium);margin-top:8px}
+.ads-defs dd{margin:2px 0 0;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.ads details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+</style>
+
+<div class="ads">
+<header id="summary">
+<h1 class="ads-title">Access Decision Service: weekly ops review</h1>
+<p class="ads-sub">Week of <span data-draw="weekof" data-source="weekly" data-field="week" data-where="week=2026-11-16" class="dash-skeleton">—</span> · sample data for illustration</p>
+<p class="ads-take"><b data-draw="sum" data-source="summary" data-field="on_goal" data-row="0" class="dash-skeleton">—</b> of <b data-draw="sum" data-source="summary" data-field="tracked" data-row="0" class="dash-skeleton">—</b> goal-tracked metrics are on goal, <b data-draw="sum" data-source="summary" data-field="near" data-row="0" class="dash-skeleton">—</b> are close and <b data-draw="sum" data-source="summary" data-field="missed" data-row="0" class="dash-skeleton">—</b> missed. Revocations reach every decision point in <b data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=revocation_p99_s" class="dash-skeleton">—</b> s at p99; the legacy path took <b data-draw="kpi" data-source="kpis" data-field="legacy_baseline" data-where="id=revocation_p99_s" class="dash-skeleton">—</b> s.</p>
+</header>
+
+<section id="headline" class="ads-tiles">
+<div class="ads-card ads-tile" id="tile-decisions"><div class="lab">Decisions served this week</div><div class="val"><span data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=decisions_m" class="dash-skeleton">—</span><span class="unit">M</span></div><div class="meta"><span data-draw="chg" data-source="scorecard" data-field="change" data-where="id=decisions_m" class="dash-skeleton">—</span> M vs last week</div></div>
+<div class="ads-card ads-tile" id="tile-latency"><div class="lab">Decision latency, p99</div><div class="val"><span data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=decision_p99_ms" class="dash-skeleton">—</span><span class="unit">ms</span></div><div class="meta"><span data-draw="chg" data-source="scorecard" data-field="change" data-where="id=decision_p99_ms" class="dash-skeleton">—</span> ms vs last week<br>Goal ≤ <span data-draw="kpi" data-source="kpis" data-field="goal" data-where="id=decision_p99_ms">—</span> · legacy <span data-draw="kpi" data-source="kpis" data-field="legacy_baseline" data-where="id=decision_p99_ms">—</span></div></div>
+<div class="ads-card ads-tile" id="tile-availability"><div class="lab">Decision availability</div><div class="val"><span data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=availability_pct" class="dash-skeleton">—</span><span class="unit">%</span></div><div class="meta"><span data-draw="chg" data-source="scorecard" data-field="change" data-where="id=availability_pct" class="dash-skeleton">—</span> pts vs last week<br>Goal ≥ <span data-draw="kpi" data-source="kpis" data-field="goal" data-where="id=availability_pct">—</span> · legacy <span data-draw="kpi" data-source="kpis" data-field="legacy_baseline" data-where="id=availability_pct">—</span></div></div>
+<div class="ads-card ads-tile" id="tile-revocation"><div class="lab">Revocation to blocked, p99</div><div class="val"><span data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=revocation_p99_s" class="dash-skeleton">—</span><span class="unit">s</span></div><div class="meta"><span data-draw="chg" data-source="scorecard" data-field="change" data-where="id=revocation_p99_s" class="dash-skeleton">—</span> s vs last week<br>Goal ≤ <span data-draw="kpi" data-source="kpis" data-field="goal" data-where="id=revocation_p99_s">—</span> · legacy <span data-draw="kpi" data-source="kpis" data-field="legacy_baseline" data-where="id=revocation_p99_s">—</span></div></div>
+<div class="ads-card ads-tile" id="tile-secrets"><div class="lab">Standing secrets remaining</div><div class="val"><span data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=standing_secrets" class="dash-skeleton">—</span></div><div class="meta"><span data-draw="chg" data-source="scorecard" data-field="change" data-where="id=standing_secrets" class="dash-skeleton">—</span> vs last week<br>Goal ≤ <span data-draw="kpi" data-source="kpis" data-field="goal" data-where="id=standing_secrets">—</span> · start <span data-draw="kpi" data-source="kpis" data-field="legacy_baseline" data-where="id=standing_secrets">—</span></div></div>
+<div class="ads-card ads-tile" id="tile-unused"><div class="lab">Grants unused for 90 days</div><div class="val"><span data-draw="kpi" data-source="kpis" data-field="this_week" data-where="id=unused_perms_pct" class="dash-skeleton">—</span><span class="unit">%</span></div><div class="meta"><span data-draw="chg" data-source="scorecard" data-field="change" data-where="id=unused_perms_pct" class="dash-skeleton">—</span> pts vs last week<br>Goal ≤ <span data-draw="kpi" data-source="kpis" data-field="goal" data-where="id=unused_perms_pct">—</span> · legacy <span data-draw="kpi" data-source="kpis" data-field="legacy_baseline" data-where="id=unused_perms_pct">—</span></div></div>
+</section>
+
+<section id="scorecard" class="ads-card">
+<h2 class="ads-h2">Scorecard: every metric against its goal and the legacy baseline</h2>
+<p class="ads-note">Green means on goal; amber within 10% of it; red missed. Change is coloured by whether it helped, not by its sign.</p>
+<div class="ads-scroll"><table class="ads-table" data-source="kpis" data-row-key="id">
+<thead><tr><th data-field="metric">Metric</th><th data-field="this_week" class="num">This week</th><th data-field="last_week" class="num">Last week</th><th data-source="scorecard" data-field="change" class="num">Change</th><th data-field="goal" class="num">Goal</th><th data-source="scorecard" data-field="status">Status</th><th data-field="legacy_baseline" class="num">Legacy</th></tr></thead>
+<tbody data-draw="scoretable"></tbody>
+</table></div>
+</section>
+
+<section id="trends">
+<h2 class="ads-h2">Twelve-week trends</h2>
+<p class="ads-note">Dashed line is the goal. Point at a chart for weekly values.</p>
+<div class="ads-grid">
+<div class="ads-card ads-chart" id="chart-latency"><h3>Decision latency p99 (ms)</h3><p>The spike is the cold-cache week (callout 1).</p><div class="ads-fig" data-draw="trend" data-col="decision_p99_ms" data-k="decision_p99_ms" data-source="weekly kpis" role="img" aria-label="Decision latency p99 by week"></div></div>
+<div class="ads-card ads-chart" id="chart-revocation"><h3>Revocation to blocked, p99 (s)</h3><p>Legacy baseline: 8 hours.</p><div class="ads-fig" data-draw="trend" data-col="revocation_p99_s" data-k="revocation_p99_s" data-source="weekly kpis" role="img" aria-label="Revocation latency p99 by week"></div></div>
+<div class="ads-card ads-chart" id="chart-propagation"><h3>Entitlement change to enforced, p99 (s)</h3><p>Legacy baseline: 4 hours.</p><div class="ads-fig" data-draw="trend" data-col="propagation_p99_s" data-k="propagation_p99_s" data-source="weekly kpis" role="img" aria-label="Propagation latency p99 by week"></div></div>
+<div class="ads-card ads-chart" id="chart-stale"><h3>Decisions past staleness budget (%)</h3><p>Served by each action's fallback rule.</p><div class="ads-fig" data-draw="trend" data-col="stale_decisions_pct" data-k="stale_decisions_pct" data-source="weekly kpis" role="img" aria-label="Share of decisions past staleness budget by week"></div></div>
+<div class="ads-card ads-chart" id="chart-coverage"><h3>Workloads on SPIFFE identity (%)</h3><p>Goal is the quarter-end target.</p><div class="ads-fig" data-draw="trend" data-col="svid_coverage_pct" data-k="svid_coverage_pct" data-source="weekly kpis" role="img" aria-label="SPIFFE coverage by week"></div></div>
+<div class="ads-card ads-chart" id="chart-secrets"><h3>Standing secrets remaining</h3><p>Passwords, API keys and keytabs still in use.</p><div class="ads-fig" data-draw="trend" data-col="standing_secrets" data-k="standing_secrets" data-source="weekly kpis" role="img" aria-label="Standing secrets by week"></div></div>
+<div class="ads-card ads-chart" id="chart-unused"><h3>Grants unused for 90 days (%)</h3><p>The least-privilege gap still to close.</p><div class="ads-fig" data-draw="trend" data-col="unused_perms_pct" data-k="unused_perms_pct" data-source="weekly kpis" role="img" aria-label="Unused grants by week"></div></div>
+<div class="ads-card ads-chart" id="chart-agents"><h3>Agent calls with delegation token (%)</h3><p>Agent identity plus the human's, via token exchange.</p><div class="ads-fig" data-draw="trend" data-col="agent_delegated_pct" data-k="agent_delegated_pct" data-source="weekly kpis" role="img" aria-label="Delegated agent calls by week"></div></div>
+<div class="ads-card ads-chart" id="chart-legacy"><h3>Static-password logins (thousands)</h3><p>The retirement plan, counted.</p><div class="ads-fig" data-draw="trend" data-col="legacy_password_logins_k" data-k="" data-source="weekly" role="img" aria-label="Static password logins by week"></div></div>
+</div>
+</section>
+
+<section class="ads-two">
+<div class="ads-card" id="denials">
+<h2 class="ads-h2">Why requests were denied this week</h2>
+<p class="ads-note">Denials are the system working. Watch for sudden shifts: a jump in one reason usually means a bad policy or a broken feed.</p>
+<div class="ads-scroll"><table class="ads-table" data-source="denials" data-row-key="reason_id">
+<thead><tr><th data-field="reason">Reason</th><th style="width:30%"></th><th data-field="this_week" class="num">This week</th><th data-field="last_week" class="num">Last week</th></tr></thead>
+<tbody data-draw="denials"></tbody>
+</table></div>
+</div>
+<div class="ads-card" id="migration">
+<h2 class="ads-h2">Migration by resource tier</h2>
+<p class="ads-note">How resources accept callers today. Crown jewels go first.</p>
+<div class="ads-legend"><span style="--sw:var(--color-ok)">SVID-native</span><span style="--sw:var(--cds-chart-reference)">Via identity broker</span><span style="--sw:var(--color-warn)">Dual-stack front door</span><span style="--sw:var(--cds-chart-status-critical)">Legacy only</span></div>
+<div data-draw="migration" data-source="migration"></div>
+</div>
+</section>
+
+<section class="ads-card" id="callouts">
+<h2 class="ads-h2">Callouts and actions</h2>
+<div class="ads-scroll"><table class="ads-table" data-source="callouts" data-row-key="n">
+<thead><tr><th data-field="area">Area</th><th data-field="note">What happened</th><th data-field="owner">Owner</th><th data-field="next_step">Next step</th></tr></thead>
+<tbody data-draw="callouts"></tbody>
+</table></div>
+</section>
+
+<details class="ads-card" id="definitions">
+<summary>How each metric is defined</summary>
+<dl class="ads-defs" data-draw="defs"></dl>
+</details>
+</div>
+
+<script>
+window.ads = {
+  fmt(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    const n = +v;
+    if (!isFinite(n)) return String(v);
+    return Math.abs(n) >= 1000 ? d3.format(',')(n) : String(+n.toFixed(4));
+  },
+  row(id, key, val) { const d = dash.data(id); return d.status === 'ok' ? d.data.find((r) => r[key] === val) : null; },
+  wherePair(el) { const w = el.getAttribute('data-where') || ''; const i = w.indexOf('='); return [w.slice(0, i), decodeURIComponent(w.slice(i + 1))]; },
+  settle(el, status) { if (status !== 'loading') el.classList.remove('dash-skeleton'); }
+};
+
+dash.calc('scorecard', {
+  title: 'Week-over-week change and goal status',
+  description: 'Change is this week minus last week. Status: on goal, near (within 10% of goal) or missed, in the metric\'s better direction.',
+  inputs: ['kpis'],
+  fn: (kpis) => kpis.map((r) => {
+    const t = +r.this_week, l = +r.last_week;
+    const g = r.goal === null || r.goal === '' ? null : +r.goal;
+    const change = +(t - l).toFixed(4);
+    let status = 'info';
+    if (g !== null && r.better !== 'watch') {
+      if (r.better === 'lower') status = t <= g ? 'on goal' : (t <= g * 1.1 && g > 0 ? 'near' : 'missed');
+      else status = t >= g ? 'on goal' : (t >= g * 0.9 ? 'near' : 'missed');
+    }
+    const trend = change === 0 ? 'flat' : r.better === 'watch' ? 'watch' : ((r.better === 'lower') === (change < 0) ? 'better' : 'worse');
+    return { id: r.id, change, status, trend };
+  })
+});
+
+dash.calc('summary', {
+  title: 'Metrics on goal this week',
+  description: 'Counts of goal-tracked metrics by status.',
+  inputs: ['scorecard'],
+  fn: (scorecard) => {
+    const tracked = scorecard.filter((r) => r.status !== 'info');
+    return [{ tracked: tracked.length, on_goal: tracked.filter((r) => r.status === 'on goal').length, near: tracked.filter((r) => r.status === 'near').length, missed: tracked.filter((r) => r.status === 'missed').length }];
+  }
+});
+</script>
+
+<script>
+dash.draw('weekof', (el) => {
+  const d = dash.data('weekly'); window.ads.settle(el, d.status);
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+  el.textContent = d3.utcFormat('%b %-d, %Y')(new Date(d.data[d.data.length - 1].week + 'T00:00:00Z'));
+});
+dash.draw('sum', (el) => {
+  const d = dash.data('summary'); window.ads.settle(el, d.status);
+  el.textContent = d.status === 'ok' && d.data && d.data[0] ? String(d.data[0][el.getAttribute('data-field')]) : '—';
+});
+dash.draw('kpi', (el) => {
+  const d = dash.data('kpis'); window.ads.settle(el, d.status);
+  const [, id] = window.ads.wherePair(el);
+  const r = window.ads.row('kpis', 'id', id);
+  el.textContent = r ? window.ads.fmt(r[el.getAttribute('data-field')]) : '—';
+});
+dash.draw('chg', (el) => {
+  const d = dash.data('scorecard'); window.ads.settle(el, d.status);
+  const [, id] = window.ads.wherePair(el);
+  const r = d.status === 'ok' && d.data ? d.data.find((x) => x.id === id) : null;
+  el.className = r ? 'ads-' + r.trend : '';
+  el.textContent = r ? (r.change > 0 ? '+' : '') + window.ads.fmt(r.change) : '—';
+});
+</script>
+
+<script>
+dash.draw('scoretable', (tb) => {
+  const k = dash.data('kpis'), s = dash.data('scorecard');
+  tb.replaceChildren();
+  if (k.status === 'error') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 7; td.textContent = 'The metrics file failed to load.'; return; }
+  if (k.status !== 'ok' || s.status !== 'ok' || !s.data) return;
+  const byId = new Map(s.data.map((r) => [r.id, r]));
+  k.data.forEach((r) => {
+    const c = byId.get(r.id) || {};
+    const tr = tb.insertRow(); tr.dataset.key = r.id;
+    const m = tr.insertCell(); m.textContent = r.metric + (r.unit && r.unit !== 'count' ? ' (' + r.unit + ')' : '');
+    const a = document.createElement('div'); a.className = 'area'; a.textContent = r.area; m.appendChild(a);
+    [['this_week'], ['last_week']].forEach(([f]) => { const td = tr.insertCell(); td.className = 'num'; td.textContent = window.ads.fmt(r[f]); });
+    const ch = tr.insertCell(); ch.className = 'num ads-' + (c.trend || 'flat'); ch.textContent = c.change === undefined ? '—' : (c.change > 0 ? '+' : '') + window.ads.fmt(c.change);
+    const g = tr.insertCell(); g.className = 'num'; g.textContent = r.goal === null || r.goal === '' ? '—' : (r.better === 'lower' ? '≤ ' : '≥ ') + window.ads.fmt(r.goal);
+    const st = tr.insertCell(); const p = document.createElement('span'); p.className = 'ads-pill ' + ({ 'on goal': 'on', near: 'near', missed: 'missed' }[c.status] || 'info'); p.textContent = c.status === 'info' ? (r.better === 'watch' ? 'watch' : 'info') : c.status; st.appendChild(p);
+    const lg = tr.insertCell(); lg.className = 'num'; lg.textContent = window.ads.fmt(r.legacy_baseline);
+  });
+});
+</script>
+
+<script>
+dash.draw('trend', {
+  mount(el) {
+    const svg = d3.select(el).append('svg');
+    const tip = d3.select(el).append('div').attr('class', 'ads-tip');
+    return { svg, tip };
+  },
+  update(el, { svg, tip }) {
+    const w = dash.data('weekly'), k = dash.data('kpis');
+    svg.selectAll('*').remove(); tip.style('display', 'none');
+    if (w.status === 'error') { svg.attr('height', 40).append('text').attr('y', 20).attr('fill', 'var(--color-fg-muted)').text('Weekly data failed to load.'); return; }
+    if (w.status !== 'ok' || !w.data.length) return;
+    const col = el.getAttribute('data-col'), kid = el.getAttribute('data-k');
+    const kr = kid && k.status === 'ok' ? k.data.find((r) => r.id === kid) : null;
+    const goal = kr && kr.goal !== null && kr.goal !== '' ? +kr.goal : null;
+    const pts = w.data.map((r) => ({ t: new Date(r.week + 'T00:00:00Z'), v: +r[col] }));
+    const W = el.clientWidth, H = 170, m = { t: 14, r: 44, b: 22, l: 44 };
+    const vals = pts.map((p) => p.v).concat(goal === null ? [] : [goal]);
+    const lo = d3.min(vals), hi = d3.max(vals), pad = (hi - lo) * 0.12 || hi * 0.1 || 1;
+    const x = d3.scaleUtc().domain(d3.extent(pts, (p) => p.t)).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([Math.max(0, lo - pad), hi + pad]).nice().range([H - m.b, m.t]);
+    svg.attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+    const yf = (v) => Math.abs(v) >= 1000 ? d3.format('.2s')(v) : d3.format('~g')(v);
+    svg.append('g').attr('class', 'ads-ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(yf).tickSize(0)).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('class', 'ads-ax').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 360 ? 2 : 3).tickFormat(d3.utcFormat('%b %-d')).tickSizeOuter(0));
+    if (goal !== null) {
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(goal)).attr('y2', y(goal)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 4');
+      svg.append('text').attr('x', W - m.r + 4).attr('y', y(goal) + 4).style('fill', 'var(--cds-text-secondary)').style('font-size', 'var(--cds-font-size-caption)').text('goal');
+    }
+    svg.append('path').datum(pts).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('d', d3.line().x((p) => x(p.t)).y((p) => y(p.v)));
+    const last = pts[pts.length - 1];
+    svg.append('circle').attr('cx', x(last.t)).attr('cy', y(last.v)).attr('r', 3.5).style('fill', dash.colors[0]);
+    svg.append('text').attr('x', x(last.t) + 6).attr('y', y(last.v) - 6).style('fill', 'var(--color-fg)').style('font-size', 'var(--cds-font-size-caption)').text(window.ads.fmt(last.v));
+    const dot = svg.append('circle').attr('r', 4).style('fill', dash.colors[0]).style('display', 'none');
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [mx] = d3.pointer(ev);
+        const i = d3.leastIndex(pts, (p) => Math.abs(x(p.t) - mx));
+        const p = pts[i];
+        dot.style('display', null).attr('cx', x(p.t)).attr('cy', y(p.v));
+        tip.style('display', 'block').text(d3.utcFormat('%b %-d')(p.t) + ': ' + window.ads.fmt(p.v));
+        const tw = tip.node().offsetWidth;
+        tip.style('left', Math.min(Math.max(0, x(p.t) - tw / 2), W - tw) + 'px').style('top', Math.max(0, y(p.v) - 34) + 'px');
+      })
+      .on('pointerleave', () => { dot.style('display', 'none'); tip.style('display', 'none'); });
+  }
+});
+</script>
+
+<script>
+dash.draw('denials', (tb) => {
+  const d = dash.data('denials');
+  tb.replaceChildren();
+  if (d.status === 'error') { const td = tb.insertRow().insertCell(); td.colSpan = 4; td.textContent = 'Denial data failed to load.'; return; }
+  if (d.status !== 'ok') return;
+  const max = d3.max(d.data, (r) => +r.this_week) || 1;
+  d.data.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = r.reason_id;
+    tr.insertCell().textContent = r.reason;
+    const bc = tr.insertCell(); const b = document.createElement('div'); b.className = 'ads-bar' + (+r.this_week > +r.last_week * 1.2 ? ' hot' : ''); b.style.width = (100 * +r.this_week / max) + '%'; bc.appendChild(b);
+    const a = tr.insertCell(); a.className = 'num'; a.textContent = window.ads.fmt(r.this_week);
+    const l = tr.insertCell(); l.className = 'num'; l.textContent = window.ads.fmt(r.last_week);
+  });
+});
+
+dash.draw('migration', (el) => {
+  const d = dash.data('migration');
+  el.replaceChildren();
+  if (d.status === 'error') { el.textContent = 'Migration data failed to load.'; return; }
+  if (d.status !== 'ok') return;
+  const segs = [['svid_native', 'var(--color-ok)', 'native'], ['brokered', 'var(--cds-chart-reference)', 'brokered'], ['dual_stack', 'var(--color-warn)', 'dual-stack'], ['legacy', 'var(--cds-chart-status-critical)', 'legacy']];
+  d.data.forEach((r) => {
+    const box = document.createElement('div'); box.className = 'ads-tier';
+    const head = document.createElement('div'); head.className = 'row';
+    const name = document.createElement('span'); name.textContent = r.label;
+    const tot = document.createElement('span'); tot.className = 'cnt';
+    const tv = document.createElement('span'); tv.textContent = window.ads.fmt(r.resources); tv.dataset.source = 'migration'; tv.dataset.field = 'resources'; tv.dataset.where = 'tier=' + encodeURIComponent(r.tier);
+    tot.append(tv, ' resources'); head.append(name, tot);
+    const bar = document.createElement('div'); bar.className = 'ads-stack';
+    const cnt = document.createElement('div'); cnt.className = 'cnt';
+    segs.forEach(([f, c, lab], i) => {
+      const s = document.createElement('i'); s.style.width = (100 * +r[f] / +r.resources) + '%'; s.style.background = c; bar.appendChild(s);
+      const v = document.createElement('span'); v.textContent = window.ads.fmt(r[f]); v.dataset.source = 'migration'; v.dataset.field = f; v.dataset.where = 'tier=' + encodeURIComponent(r.tier);
+      cnt.append(v, ' ' + lab + (i < segs.length - 1 ? ' · ' : ''));
+    });
+    box.append(head, bar, cnt); el.appendChild(box);
+  });
+});
+
+dash.draw('callouts', (tb) => {
+  const d = dash.data('callouts');
+  tb.replaceChildren();
+  if (d.status === 'error') { const td = tb.insertRow().insertCell(); td.colSpan = 4; td.textContent = 'Callouts failed to load.'; return; }
+  if (d.status !== 'ok') return;
+  d.data.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = r.n;
+    const a = tr.insertCell(); const dot = document.createElement('span'); dot.className = 'ads-sev ' + (['ok', 'warn', 'bad'].includes(r.severity) ? r.severity : 'warn'); a.append(dot, r.area); a.style.whiteSpace = 'nowrap';
+    tr.insertCell().textContent = r.note;
+    tr.insertCell().textContent = r.owner;
+    tr.insertCell().textContent = r.next_step;
+  });
+});
+
+dash.draw('defs', (dl) => {
+  const d = dash.data('kpis');
+  dl.replaceChildren();
+  if (d.status !== 'ok') return;
+  d.data.forEach((r) => {
+    const dt = document.createElement('dt'); dt.textContent = r.metric;
+    const dd = document.createElement('dd'); dd.textContent = r.definition;
+    dl.append(dt, dd);
+  });
+});
+</script>
