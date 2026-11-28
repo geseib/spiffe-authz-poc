@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Issues the Identities? Workload Identity Products in Production</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Companion to "How an access decision is made": same palette and type. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111318,#eef0f4);--soft:light-dark(#5b6170,#a3a9b7);
+--panel:light-dark(#f4f5f7,#171b22);--edge:light-dark(#dfe2e8,#2a303b);
+--b:light-dark(#0a5cff,#5b93ff);--g:light-dark(#00874c,#2fd27f);--a:light-dark(#b07a00,#ffc53d);--r:light-dark(#d01f18,#ff6b66);--p:light-dark(#6b3fd4,#a98bff);
+--bt:light-dark(#e8f0ff,#0f2147);--gt:light-dark(#e3f6ec,#0c2a1c);--at:light-dark(#fff4d6,#33280a);--rt:light-dark(#fde8e7,#3a1312);--pt:light-dark(#efeaff,#21183d)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--edge);padding:28px 0 26px}
+.back{display:inline-flex;gap:6px;align-items:center;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--edge);min-height:40px}
+.back:hover{background:var(--panel)}
+h1{font-size:clamp(30px,4.4vw,52px);line-height:1.05;letter-spacing:-.025em;margin:18px 0 12px;font-weight:800;max-width:20ch}
+.lede{font-size:clamp(17px,1.7vw,20px);color:var(--soft);max-width:68ch;margin:0}
+.asof{font-size:13px;color:var(--soft);margin-top:12px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--edge)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--panel)}
+section.ch{padding:52px 0;border-bottom:1px solid var(--edge)}
+.kick{font-size:13px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.07em;display:flex;gap:8px;align-items:center}
+.kick i{width:11px;height:11px;border-radius:50%;border:3px solid var(--c,var(--ink))}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.12;letter-spacing:-.02em;margin:8px 0 14px;max-width:26ch}
+h3{font-size:20px;margin:24px 0 8px}
+p{max-width:72ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.aside{background:var(--panel);border-radius:12px;padding:14px 16px;font-size:15.5px;margin:16px 0}
+.aside .lbl{display:block;font-size:12.5px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.note{border-left:4px solid var(--a);background:var(--panel);border-radius:0 10px 10px 0;padding:10px 14px;font-size:15.5px;margin:14px 0}
+/* routes */
+.routes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:900px){.routes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.routes{grid-template-columns:1fr}}
+.route{all:unset;cursor:pointer;display:block;border:2px solid var(--edge);border-top:7px solid var(--c);border-radius:14px;padding:14px 16px;background:var(--bg);transition:transform .15s,box-shadow .15s}
+.route:hover{transform:translateY(-2px)}
+.route[aria-pressed=true]{background:var(--ct);box-shadow:0 0 0 2px var(--c)}
+.route b{display:block;font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+.route strong{display:block;font-size:19px;line-height:1.2;margin:4px 0 6px}
+.route span{font-size:14.5px;color:var(--soft)}
+.r1{--c:var(--b);--ct:var(--bt)}.r2{--c:var(--g);--ct:var(--gt)}.r3{--c:var(--a);--ct:var(--at)}.r4{--c:var(--p);--ct:var(--pt)}
+/* contract picture */
+.contract{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-top:10px}
+.stackcol{display:flex;flex-direction:column;gap:8px}
+.chipx{border:2px solid var(--edge);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14.5px;background:var(--bg)}
+.chipx small{display:block;font-weight:500;color:var(--soft);font-size:12.5px}
+.core{border:3px solid var(--ink);border-radius:16px;padding:16px 18px;text-align:center;font-weight:800;font-size:17px;background:var(--panel)}
+.core small{display:block;font-weight:500;font-size:13px;color:var(--soft);margin-top:4px}
+@media(max-width:700px){.contract{grid-template-columns:1fr}}
+/* product cards */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 14px}
+.filters button{font:600 14px Figtree,sans-serif;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{border:1.5px solid var(--edge);border-radius:14px;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;gap:8px;transition:opacity .25s}
+.card.dim{opacity:.25}
+.card .tag{align-self:flex-start;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:999px;background:var(--ct);color:var(--c)}
+.card h3{margin:2px 0 0;font-size:21px}
+.card .one{color:var(--soft);font-size:15.5px;margin:0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14.5px;margin:4px 0}
+.facts dt{font-weight:700;color:var(--soft)}.facts dd{margin:0}
+.card details summary{cursor:pointer;font-weight:700;font-size:15px;margin-top:2px}
+.card details ul{padding-left:20px;margin:8px 0;font-size:15px}
+.card details li{margin:4px 0}
+.card .src{font-size:13px;color:var(--soft)}
+.fit{font-size:14.5px;background:var(--panel);border-radius:9px;padding:8px 11px}
+.fit b{color:var(--c)}
+/* table */
+.scroll{overflow-x:auto;border:1px solid var(--edge);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:900px}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--edge)}
+th{position:sticky;top:0;background:var(--panel);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+td:first-child{font-weight:700;white-space:nowrap}
+tr.hide{display:none}
+/* chooser */
+.quiz{display:grid;gap:12px;margin-top:10px}
+.q{border:1.5px solid var(--edge);border-radius:12px;padding:12px 14px}
+.q b{display:block;margin-bottom:6px}
+.q label{display:inline-flex;gap:6px;align-items:center;margin:2px 14px 2px 0;font-size:15.5px;cursor:pointer}
+.result{border:3px solid var(--ink);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.result h3{margin:0 0 6px}
+.result ul{margin:6px 0;padding-left:20px}
+/* criteria */
+.crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.crit div{border-left:5px solid var(--c);background:var(--panel);border-radius:0 12px 12px 0;padding:12px 14px;font-size:15.5px}
+.crit b{display:block;font-size:16.5px;margin-bottom:2px}
+ol.big{padding-left:22px}ol.big li{margin:7px 0}
+.sources li{font-size:14.5px;margin:4px 0}
+footer{padding:30px 0 60px;color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="./index.html">← Back to the explainer</a>
+<h1>Who issues the identities? Workload identity in production</h1>
+<p class="lede">The explainer uses SPIRE, the open-source reference implementation of SPIFFE. Here is what enterprises actually run: self-run SPIRE, supported distributions, commercial platforms, and identity built into clouds and Kubernetes. What each one is, who uses it, and how to choose.</p>
+<p class="asof">Researched November 2026 from public sources (linked on each card and at the end). Vendor claims are marked as claims.</p>
+</div></header>
+
+<nav class="toc" aria-label="Sections"><div class="wrap">
+<a href="#contract">1. The contract</a><a href="#routes">2. Four routes</a><a href="#products">3. Products</a><a href="#compare">4. Compare</a><a href="#scale">5. At scale</a><a href="#choose">6. Choose</a><a href="#sources">Sources</a>
+</div></nav>
+
+<main>
+<!-- 1 -->
+<section class="ch" id="contract"><div class="wrap grid2">
+<div>
+<div class="kick" style="--c:var(--ink)"><i></i>Start here</div>
+<h2>"Reference implementation" doesn't mean toy</h2>
+<p><b>SPIFFE</b> is a standard: a name format (the SPIFFE ID), two credential formats (X.509 and JWT SVIDs), a local Workload API, and a way for trust domains to trust each other (trust bundles and federation). <b>SPIRE</b> is the open-source software the SPIFFE project wrote to implement it.</p>
+<p>"Reference" means "the one that defines correct behaviour", not "demo only". Uber, ByteDance and Bloomberg run upstream SPIRE in production.</p>
+<p>The useful consequence: because the contract is a standard, <b>the issuer is replaceable</b>. Your applications talk to the Workload API and verify SVIDs; they don't care whether SPIRE, Red Hat, Defakto, Teleport or Google signed them. Different issuers can even run side by side and trust each other through federation.</p>
+<div class="aside"><span class="lbl">Everyday version</span>SPIFFE is like the passport standard (photo page, machine-readable zone, chip). SPIRE is one country's passport office. Many offices can issue passports; border control only checks that the passport follows the standard and was signed by an office it trusts.</div>
+</div>
+<div>
+<div class="contract" role="img" aria-label="Many issuers on the left feed one SPIFFE contract in the middle, consumed by applications and clouds on the right">
+<div class="stackcol">
+<div class="chipx">Upstream SPIRE<small>self-run</small></div>
+<div class="chipx">Red Hat operator<small>supported SPIRE</small></div>
+<div class="chipx">Defakto · Teleport · Greymatter<small>commercial</small></div>
+<div class="chipx">GCP · Istio · Kubernetes<small>platform-native</small></div>
+</div>
+<div class="core">SPIFFE<small>SPIFFE ID · X.509 / JWT SVID<br>Workload API · trust bundles</small></div>
+<div class="stackcol">
+<div class="chipx">Your apps<small>mTLS, JWT checks</small></div>
+<div class="chipx">AWS IAM Roles Anywhere<small>SVID → AWS credentials</small></div>
+<div class="chipx">Microsoft Entra<small>JWT-SVID → Entra token</small></div>
+<div class="chipx">Vault · Claude API · Postgres<small>accept SVIDs</small></div>
+</div>
+</div>
+<p class="note">The POC in this explainer would run unchanged on any issuer on the left, because its apps only use the standard Workload API.</p>
+</div>
+</div></section>
+
+<!-- 2 -->
+<section class="ch" id="routes"><div class="wrap">
+<div class="kick" style="--c:var(--b)"><i></i>The landscape</div>
+<h2>Four routes to SPIFFE identities in production</h2>
+<p>Most large enterprises end up using more than one. Pick a route to highlight its products below.</p>
+<div class="routes" id="routeBtns">
+<button class="route r1" data-r="1" aria-pressed="false"><b>Route 1</b><strong>Run upstream SPIRE</strong><span>Maximum control, no licence. You staff a tier-0 PKI service.</span></button>
+<button class="route r2" data-r="2" aria-pressed="false"><b>Route 2</b><strong>Supported SPIRE</strong><span>Upstream SPIRE packaged and supported by a vendor (Red Hat).</span></button>
+<button class="route r3" data-r="3" aria-pressed="false"><b>Route 3</b><strong>Commercial platform</strong><span>A product issues SVIDs instead of SPIRE: Defakto, Teleport, Greymatter, Vault, Aembit.</span></button>
+<button class="route r4" data-r="4" aria-pressed="false"><b>Route 4</b><strong>Platform-native</strong><span>Identity built into clouds, meshes and Kubernetes, plus clouds that accept SVIDs.</span></button>
+</div>
+</div></section>
+
+<!-- 3 -->
+<section class="ch" id="products"><div class="wrap">
+<div class="kick" style="--c:var(--a)"><i></i>Products</div>
+<h2>What each one is, in a card</h2>
+<p>Open "More" on a card for details and the questions to ask. Filter by route:</p>
+<div class="filters" id="filters" role="group" aria-label="Filter by route">
+<button data-f="all" aria-pressed="true">All</button><button data-f="1" aria-pressed="false">Upstream SPIRE</button><button data-f="2" aria-pressed="false">Supported SPIRE</button><button data-f="3" aria-pressed="false">Commercial</button><button data-f="4" aria-pressed="false">Platform-native</button>
+</div>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<!-- 4 -->
+<section class="ch" id="compare"><div class="wrap">
+<div class="kick" style="--c:var(--g)"><i></i>Side by side</div>
+<h2>The comparison table</h2>
+<p>The same filter applies here. Scroll sideways on small screens.</p>
+<div class="filters" id="filters2" role="group" aria-label="Filter table by route">
+<button data-f="all" aria-pressed="true">All</button><button data-f="1" aria-pressed="false">Upstream SPIRE</button><button data-f="2" aria-pressed="false">Supported SPIRE</button><button data-f="3" aria-pressed="false">Commercial</button><button data-f="4" aria-pressed="false">Platform-native</button>
+</div>
+<div class="scroll"><table><thead><tr><th>Option</th><th>What it is</th><th>Issues</th><th>Strengths</th><th>Watch-outs</th><th>Best fit</th></tr></thead><tbody id="tbl"></tbody></table></div>
+</div></section>
+
+<!-- 5 -->
+<section class="ch" id="scale"><div class="wrap grid2">
+<div>
+<div class="kick" style="--c:var(--b)"><i></i>Proof at scale</div>
+<h2>How the largest users run SPIRE</h2>
+<p><b>Uber</b> published the most detailed account: about <b>4,500 services</b> on <b>over a quarter of a million hosts</b> across GCP, OCI, AWS and on-premises, working with the SPIFFE community since mid-2018. <b>ByteDance</b> secures hundreds of thousands of workloads and has talked about scaling SPIRE to a million nodes. <b>Bloomberg</b> uses TPM-based node attestation.</p>
+<h3>Lessons from Uber worth copying</h3>
+<ul>
+<li><b>Nobody registers workloads by hand.</b> A "SPIRE bridge" syncs registrations from the schedulers.</li>
+<li><b>Limit the blast radius.</b> Identities are registered only on the host groups that run them, so one compromised host can't mint every identity.</li>
+<li><b>Scale the datastore.</b> MySQL, with heavy reads on replicas and security-sensitive reads and writes on the primary.</li>
+<li><b>Measure health as a trend.</b> A gauge that rises on failure and falls on success avoided false alarms; remediation ran in preview mode before it was trusted.</li>
+<li><b>A cache paid off.</b> An LRU cache in the agent allowed about 2.5 times more workloads per host group and cut server CPU by about 40%.</li>
+<li><b>Avoid dependency loops.</b> Identity infrastructure can't depend on services (like DNS) that themselves need identity.</li>
+</ul>
+</div>
+<div>
+<h3 style="margin-top:46px">The usual production shape</h3>
+<ul>
+<li>Highly available SPIRE servers on a shared SQL datastore.</li>
+<li>Nested SPIRE: a root, plus servers per region or cluster.</li>
+<li>CA keys in an HSM or cloud KMS, chained to the enterprise PKI (UpstreamAuthority).</li>
+<li>Platform node attestors: <code>aws_iid</code>, <code>gcp_iit</code>, <code>azure_msi</code>, <code>k8s_psat</code>, TPM.</li>
+<li>Federation between trust domains through bundle endpoints.</li>
+</ul>
+<h3>What it costs to run yourself</h3>
+<p>An analysis republished by the Cloud Security Alliance (written by Aembit, a vendor in this market, so read it as a vendor's view) estimates <b>one to three dedicated engineers</b>, <b>6 to 24 months</b> to deploy, and <b>8 to 10 components</b> to integrate. Its list of gaps SPIFFE alone doesn't close rings true: SaaS APIs, legacy apps that can't call the Workload API, on-prem attestation, CI runners, and task-scoped identity for agents.</p>
+<div class="aside"><span class="lbl">Connect it to the POC</span>Those last two gaps are exactly why the POC added token exchange (task-scoped, certificate-bound tokens for the agent) and the signals hub (revocation). SPIFFE names the agent; OAuth and SSF scope and revoke what it may do.</div>
+</div>
+</div></section>
+
+<!-- 6 -->
+<section class="ch" id="choose"><div class="wrap">
+<div class="kick" style="--c:var(--r)"><i></i>Choosing</div>
+<h2>Choosing for a G-SIB</h2>
+<div class="grid2">
+<div>
+<h3 style="margin-top:6px">A quick starting point</h3>
+<p>Answer three questions for a first shortlist. It's a conversation starter, not a decision.</p>
+<div class="quiz" id="quiz">
+<div class="q"><b>Is OpenShift a strategic platform for you?</b><label><input type="radio" name="os" value="y">Yes</label><label><input type="radio" name="os" value="n" checked>No</label></div>
+<div class="q"><b>Can you staff a dedicated identity platform team?</b><label><input type="radio" name="team" value="y" checked>Yes</label><label><input type="radio" name="team" value="n">Not yet</label></div>
+<div class="q"><b>What else must it cover?</b>
+<label><input type="checkbox" name="need" value="human">Same platform for privileged human access</label>
+<label><input type="checkbox" name="need" value="mesh">A mesh and gateway too (regulated or sovereign)</label>
+<label><input type="checkbox" name="need" value="saas">SaaS and legacy credentials</label>
+<label><input type="checkbox" name="need" value="agents">AI agent identity soon</label>
+<label><input type="checkbox" name="need" value="gcp">Lots of GCP workloads and agents</label></div>
+<div class="result" id="result" aria-live="polite"></div>
+</div>
+</div>
+<div>
+<h3 style="margin-top:6px">What decides it</h3>
+<div class="crit">
+<div style="--c:var(--r)"><b>Dial-tone resiliency</b>The issuer is tier-0. How long do workloads survive a control-plane outage? Is there a per-region cell design?</div>
+<div style="--c:var(--b)"><b>Key custody</b>CA keys in HSM or KMS, chained to the bank's PKI.</div>
+<div style="--c:var(--b)"><b>Attestation coverage</b>Kubernetes, VMs, bare metal (TPM), serverless, CI. The weakest attestor sets the real assurance.</div>
+<div style="--c:var(--g)"><b>Federation profile</b><code>https_spiffe</code> vs <code>https_web</code> decides whether two products can actually federate.</div>
+<div style="--c:var(--a)"><b>Evidence</b>Registration changes are entitlement changes: approval, logging, recertification.</div>
+<div style="--c:var(--a)"><b>Agents and delegation</b>Token exchange, proof-of-possession binding, SSF/CAEP signals.</div>
+<div style="--c:var(--ink)"><b>Exit plan</b>Because it's SPIFFE, a vendor can be swapped by federating a new trust domain. Test it.</div>
+</div>
+</div>
+</div>
+<h3>Questions to ask every vendor</h3>
+<ol class="big">
+<li>How many workloads and nodes does your largest financial-services customer run, and can we speak to them?</li>
+<li>Where does the control plane run (SaaS, self-hosted, both), and where do keys and logs live?</li>
+<li>What happens to running workloads during a full control-plane outage, and for how long?</li>
+<li>Which node and workload attestors do you support today, including bare metal and VMs on-prem?</li>
+<li>Which SPIFFE federation profiles do you support, and have you federated with upstream SPIRE in production?</li>
+<li>How do you issue identities to AI agents, and how do you scope them to a task or a person?</li>
+<li>What evidence do you produce for auditors: issuance, registration changes, revocation?</li>
+<li>What is your FIPS validation status and post-quantum roadmap?</li>
+</ol>
+<h3>A reference pattern</h3>
+<ul>
+<li>One SPIFFE naming standard for the whole bank.</li>
+<li>A self-run or Red Hat-supported SPIRE core for on-prem, VMs and OpenShift, with HSM-held keys and nested servers per region.</li>
+<li>Cloud-native issuers (GKE, Agent Identity) federated in by trust bundle where they're good enough.</li>
+<li>Cloud IAM consuming SVIDs: Roles Anywhere on AWS, Entra federation on Azure. No stored cloud keys.</li>
+<li>A commercial platform evaluated for the gaps: SaaS, legacy brokering, discovery, agent identity.</li>
+<li>Agents get delegated, task-scoped, certificate-bound tokens with SSF revocation, as in the POC.</li>
+</ul>
+<p class="note"><b>Next step:</b> run the POC against two or three options (upstream SPIRE, Red Hat's operator, one commercial platform). The apps need no changes, so the comparison isolates operations, resiliency and evidence.</p>
+</div></section>
+
+<section class="ch" id="sources"><div class="wrap">
+<div class="kick" style="--c:var(--soft)"><i></i>Sources</div>
+<h2>Where this comes from</h2>
+<ul class="sources">
+<li><a href="https://www.uber.com/blog/our-journey-adopting-spiffe-spire/">Our journey adopting SPIFFE/SPIRE at scale (Uber)</a></li>
+<li><a href="https://github.com/spiffe/spire/blob/main/ADOPTERS.md">SPIRE adopters</a> · <a href="https://spiffe.io/docs/latest/spire-about/case-studies/">SPIRE case studies</a> · <a href="https://spiffe.io/docs/latest/spiffe-about/overview/">SPIFFE implementations list</a></li>
+<li><a href="https://www.cncf.io/announcements/2022/09/20/spiffe-and-spire-projects-graduate-from-cloud-native-computing-foundation-incubator/">SPIFFE and SPIRE graduate from the CNCF</a> · <a href="https://thenewstack.io/the-rise-of-workload-identity-in-cloud-native-with-spiffe-spire/">The rise of workload identity (The New Stack)</a></li>
+<li><a href="https://cloudsecurityalliance.org/articles/everyone-wants-spiffe-almost-no-one-can-afford-to-build-it-right">Everyone wants SPIFFE. Almost no one can afford to build it right (CSA; author from Aembit)</a></li>
+<li><a href="https://www.redhat.com/en/blog/zero-trust-workload-identity-manager-generally-available-red-hat-openshift">Red Hat zero trust workload identity manager GA</a> · <a href="https://www.redhat.com/en/blog/zero-trust-workload-identity-manager-11-generally-available-red-hat-openshift">version 1.1</a></li>
+<li><a href="https://www.defakto.security/product/">Defakto platform</a> · <a href="https://www.defakto.security/blog/defakto-secures-30-75-m-series-b-to-set-a-new-standard-in-non-human-identity-security/">Series B</a> · <a href="https://datatracker.ietf.org/doc/html/draft-klrc-aiagent-auth">IETF AI agent auth draft</a> · <a href="https://datatracker.ietf.org/doc/html/draft-ietf-wimse-aims">draft-ietf-wimse-aims</a></li>
+<li><a href="https://goteleport.com/compare/spire/">Teleport vs SPIRE</a> · <a href="https://goteleport.com/docs/machine-workload-identity/workload-identity/federation/">Teleport SPIFFE federation</a></li>
+<li><a href="https://greymatter.io/platform/platform-overview/">Greymatter platform</a> · <a href="https://greymatter.io/faq/">Greymatter FAQ</a> · <a href="https://greymatter.io/blog/greymatter-vs-istio-differences/">Greymatter vs Istio</a></li>
+<li><a href="https://developer.hashicorp.com/vault/docs/auth/spiffe">Vault SPIFFE auth</a> · <a href="https://developer.hashicorp.com/vault/docs/secrets/spiffe">Vault SPIFFE secrets engine</a></li>
+<li><a href="https://aembit.io/blog/aembit-now-supports-spiffe-x-509-svid-and-jwt-svid-without-spire/">Aembit SPIFFE support</a></li>
+<li><a href="https://docs.cloud.google.com/iam/docs/managed-workload-identity">GCP managed workload identities</a> · <a href="https://docs.cloud.google.com/iam/docs/agent-identity-overview">GCP Agent Identity</a> · <a href="https://docs.cloud.google.com/kubernetes-engine/security/about-agent-identity">GKE Agent Identity</a></li>
+<li><a href="https://istio.io/latest/docs/ops/integrations/spire/">Istio SPIRE integration</a> · <a href="https://docs.cilium.io/en/latest/network/servicemesh/mutual-authentication/mutual-authentication">Cilium mutual authentication (beta)</a></li>
+<li><a href="https://kubernetes.io/blog/2026/08/28/kubernetes-v1-37-pod-certificates-and-cluster-trust-bundles/">Kubernetes v1.37 Pod Certificates</a></li>
+<li><a href="https://pkg.go.dev/github.com/spiffe/aws-spiffe-workload-helper">aws-spiffe-workload-helper</a> · <a href="https://aws.amazon.com/blogs/security/best-practices-for-integrating-iam-roles-anywhere-with-your-pki/">IAM Roles Anywhere with your PKI</a> · <a href="https://docs.azure.cn/en-us/entra/workload-id/workload-identity-federation-spiffe-spire">Entra federation with SPIFFE/SPIRE</a></li>
+</ul>
+</div></section>
+</main>
+<footer><div class="wrap">Part of the real-time entitlements explainer. <a href="./index.html">Back to the explainer</a> · <a href="./workflow.html">Watch one request, step by step</a></div></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const RN={1:"Upstream SPIRE",2:"Supported SPIRE",3:"Commercial",4:"Platform-native"};
+const RC={1:"r1",2:"r2",3:"r3",4:"r4"};
+/* id, route, name, one-liner, facts, details, fit, sources, table row */
+const P=[
+{id:"spire",r:1,n:"Upstream SPIRE",one:"The CNCF open-source SPIFFE runtime: servers sign, agents on each node attest workloads and hand out SVIDs.",
+ f:[["Who uses it","Uber, ByteDance, Bloomberg, GitHub, Netflix, Square, Pinterest, Twilio"],["Licence","Apache 2.0, no cost"],["Runs","Self-hosted anywhere: Kubernetes, VMs, bare metal"]],
+ d:["CNCF graduated project (September 2022).","Every attestor: AWS, GCP, Azure, Kubernetes, Unix, Docker, TPM, and more.","Nested deployments, HA servers on SQL, CA keys in HSM/KMS, UpstreamAuthority to your PKI.","You own operations: upgrades, plugins, registration automation, monitoring."],
+ fit:"Large platform teams that want full control of a multi-cloud and on-prem identity core.",s:[["Uber at scale","https://www.uber.com/blog/our-journey-adopting-spiffe-spire/"],["Adopters","https://github.com/spiffe/spire/blob/main/ADOPTERS.md"]],
+ t:["CNCF open source, self-run","X.509 and JWT","Proven at the largest scale; every attestor; no licence","You staff and run a tier-0 PKI; 8 to 10 parts to integrate","Large platform teams; on-prem and multi-cloud cores"]},
+{id:"redhat",r:2,n:"Red Hat zero trust workload identity manager",one:"An OpenShift operator built on upstream SPIRE, generally available and supported by Red Hat.",
+ f:[["Status","GA; version 1.1 released"],["Comes with","OpenShift Platform Plus"],["Runs","Containers on OpenShift"]],
+ d:["Adds multicluster federation, bring-your-own database and flexible configuration on top of SPIRE.","Version 1.1 adds formal spiffe-helper support for apps that can't call the Workload API.","cert-manager and Vault UpstreamAuthority plug-ins chain SPIRE into an existing enterprise PKI.","Upstream SPIRE covers VMs too; Red Hat delivers it natively for containers on OpenShift."],
+ fit:"OpenShift-centric estates that want SPIRE with a vendor already on the approved list.",s:[["GA blog","https://www.redhat.com/en/blog/zero-trust-workload-identity-manager-generally-available-red-hat-openshift"],["1.1 blog","https://www.redhat.com/en/blog/zero-trust-workload-identity-manager-11-generally-available-red-hat-openshift"]],
+ t:["Supported SPIRE operator for OpenShift","X.509 and JWT","Upstream SPIRE with vendor support; PKI chaining via cert-manager or Vault","Containers on OpenShift; VMs need upstream SPIRE","OpenShift-centric estates"]},
+{id:"defakto",r:3,n:"Defakto (formerly SPIRL)",one:"A non-human IAM platform built on SPIFFE by people who helped create SPIFFE and SPIRE.",
+ f:[["Founded","2022; renamed from SPIRL in October 2025"],["Funding","$30.75M Series B (Oct 2025), about $50M total"],["Covers","Workloads, pipelines, AI agents across AWS, Azure, GCP, hybrid"]],
+ d:["Identity issuance: short-lived SVIDs at runtime, no static secrets.","Discovery and governance of every non-human identity.","\"Mind\" extends short-lived, policy-bound identity to AI agents and LLM access, replacing static model API keys.","SDKs plug SVID-backed credentials into AWS, Azure and GCP clients.","A Defakto author leads the IETF AI-agent auth draft (with AWS, Zscaler, Ping, OpenAI, Okta), now the WIMSE draft draft-ietf-wimse-aims: SPIFFE identity + OAuth delegation + SSF signals, the same stack as the POC.","Vendor claim to verify: Global 2000 customers. Ask about hosting model, data residency and FS references."],
+ fit:"SPIFFE without running SPIRE, with an agent-identity roadmap that matches this research.",s:[["Product","https://www.defakto.security/product/"],["Series B","https://www.defakto.security/blog/defakto-secures-30-75-m-series-b-to-set-a-new-standard-in-non-human-identity-security/"],["IETF draft","https://datatracker.ietf.org/doc/html/draft-ietf-wimse-aims"]],
+ t:["Commercial SPIFFE platform from SPIFFE's creators","X.509 and JWT","No SPIRE to run; discovery and governance; agent identity; standards leadership","Young company; confirm hosting model, residency, FS references","Fast, broad rollout without building a SPIRE team"]},
+{id:"teleport",r:3,n:"Teleport Machine & Workload Identity",one:"A SPIFFE issuer inside Teleport's access platform: one identity and audit system for people, machines, workloads and agents.",
+ f:[["Agent","tbot serves the SPIFFE Workload API"],["Attests","Docker, Podman, Sigstore, Kubernetes, systemd, CI systems"],["Federation","Enterprise licence; https_web profile"]],
+ d:["Works with the standard go-, java- and python-spiffe libraries.","Joins from GitHub, GitLab, CircleCI, Bitbucket, Spacelift, Azure DevOps, Terraform Cloud.","Sigstore attestation can restrict SVIDs to images with signed build provenance.","X.509-SVIDs into AWS IAM Roles Anywhere; JWT-SVIDs into AWS, GCP and Azure federation.","Federation (since 16.3) needs an Enterprise licence and only works with https_web bundle endpoints."],
+ fit:"Teams already using Teleport for privileged human access.",s:[["Teleport vs SPIRE","https://goteleport.com/compare/spire/"],["Federation","https://goteleport.com/docs/machine-workload-identity/workload-identity/federation/"]],
+ t:["SPIFFE issuer inside an access platform","X.509 and JWT","One identity and audit system for humans, machines, workloads; rich CI attestation","Federation needs Enterprise and the https_web profile","Teams already on Teleport for privileged access"]},
+{id:"greymatter",r:3,n:"Greymatter.io",one:"A zero trust runtime platform (mesh, gateway, identity, WAF, AI guardrails, auditing) that provisions SPIRE for you.",
+ f:[["Founded","2015"],["Assurance","FIPS 140-3 (CMVP #5191); post-quantum on by default"],["Used by","Defense, national security and civilian government programs"]],
+ d:["Envoy-based mesh with its own control plane, plus app/API/AI gateway.","Implements SPIFFE and provisions SPIRE automatically for workloads.","Verifies the person at the edge (IdP or smartcards) and carries that person across the hops it controls, instead of forgeable headers like x-user-id.","Aligned to NIST and DoD zero trust requirements."],
+ fit:"Regulated or sovereign service networks that want mesh, identity and audit as one supported product.",s:[["Platform","https://greymatter.io/platform/platform-overview/"],["FAQ","https://greymatter.io/faq/"],["vs Istio","https://greymatter.io/blog/greymatter-vs-istio-differences/"]],
+ t:["Zero trust mesh, gateway and identity platform","X.509 and JWT (bundled SPIRE)","FIPS 140-3, PQC on; carries the person across hops; defence pedigree","A whole platform, not just an issuer","Regulated or sovereign service networks"]},
+{id:"vault",r:3,n:"HashiCorp Vault Enterprise",one:"The secrets platform, now accepting SVIDs for login and minting JWT-SVIDs itself.",
+ f:[["SPIFFE auth","Vault 1.21: log in with X.509 or JWT SVIDs"],["Secrets engine","Vault 2.0: mints JWT-SVIDs"],["Licence","Enterprise"]],
+ d:["Can issue X.509-SVIDs to workloads it authenticated.","Publishes OIDC discovery so other services can verify Vault-minted JWT-SVIDs.","Can act as SPIRE's upstream authority."],
+ fit:"Bridging the existing secrets estate: legacy apps keep secrets while their identity moves to SPIFFE.",s:[["SPIFFE auth","https://developer.hashicorp.com/vault/docs/auth/spiffe"],["Secrets engine","https://developer.hashicorp.com/vault/docs/secrets/spiffe"]],
+ t:["Secrets platform with SPIFFE auth and JWT-SVID minting","JWT (X.509 for Vault-authenticated workloads)","Bridges the secrets estate; PKI and upstream authority for SPIRE","Enterprise licence; not a full attestation platform","Migrating legacy apps from secrets to identity"]},
+{id:"aembit",r:3,n:"Aembit",one:"A SaaS workload IAM control plane that brokers short-lived credentials, including to SaaS and legacy targets.",
+ f:[["SPIFFE","Issues X.509 and JWT SVIDs without SPIRE"],["Model","SaaS control plane, credential brokering"],["Customer example","Snowflake (vendor case)"]],
+ d:["Added JWT-SVID issuance at KubeCon NA 2025.","Can sit alongside an existing SPIRE deployment, extending identity to SaaS calls, legacy systems, CI and agents.","Conditional access on posture, time of day or geography."],
+ fit:"Closing the SaaS and legacy credential gap, not replacing a SPIRE core.",s:[["SPIFFE support","https://aembit.io/blog/aembit-now-supports-spiffe-x-509-svid-and-jwt-svid-without-spire/"]],
+ t:["SaaS workload IAM and credential broker","X.509 and JWT","Reaches SaaS and legacy targets; conditional access","Brokered model; not a SPIRE-core replacement","Closing SaaS and legacy credential gaps"]},
+{id:"gcp",r:4,n:"Google Cloud managed workload identities and Agent Identity",one:"SPIFFE identities issued by Google Cloud itself, including one per AI agent.",
+ f:[["Credentials","X.509 from Certificate Authority Service"],["Agents","SPIFFE ID per agent (Vertex AI Agent Engine, GKE)"],["Status","Parts in Preview; check per feature"]],
+ d:["Workload identity pools are the trust domain; namespaces and attestation policies control issuance.","Agent IDs look like spiffe://agents.global.org-ORG.system.id.goog/... and work in IAM policies.","Agent credentials are protected by default by a Context-Aware Access policy.","On GKE, agent access tokens can be bound to per-Pod X.509 certificates: the closest cloud-native match to the POC's agent design."],
+ fit:"GCP workloads and agents, federated into the bank's core by trust bundle.",s:[["Managed workload identities","https://docs.cloud.google.com/iam/docs/managed-workload-identity"],["Agent Identity","https://docs.cloud.google.com/iam/docs/agent-identity-overview"]],
+ t:["Cloud-native SPIFFE issuer","X.509 (and agent tokens)","Zero infrastructure; agent identities; token binding to Pod certs","GCP only; check Preview status per feature","GCP workloads and agents, federated to the core"]},
+{id:"mesh",r:4,n:"Istio and Cilium",one:"Service meshes that give every workload a SPIFFE identity for transparent mTLS.",
+ f:[["Istio","SPIFFE IDs from istiod's CA, per service account"],["Istio + SPIRE","Since Istio 1.14: attested, per-workload IDs"],["Cilium","Mutual authentication with SPIRE: beta"]],
+ d:["Istio's built-in CA identity looks like spiffe://cluster.local/ns/NAMESPACE/sa/SERVICE_ACCOUNT and stays inside the mesh.","Using SPIRE as Istio's CA adds attestation and reach beyond Kubernetes.","Cilium can install a SPIRE server for mutual authentication; Cilium's docs still call it beta and incomplete.","Azure Kubernetes Service previewed Cilium mTLS built on SPIRE in March 2026."],
+ fit:"Kubernetes service-to-service traffic with no application changes.",s:[["Istio SPIRE","https://istio.io/latest/docs/ops/integrations/spire/"],["Cilium mutual auth","https://docs.cilium.io/en/latest/network/servicemesh/mutual-authentication/mutual-authentication"]],
+ t:["Mesh-native identity","X.509","Transparent mTLS with no app change","Per-service-account IDs (Istio CA); Cilium mutual auth is beta","Kubernetes service-to-service traffic"]},
+{id:"k8s",r:4,n:"Kubernetes Pod Certificates",one:"Built-in certificate issuance for pods, GA in Kubernetes v1.37 (August 2026), with SPIFFE client certificates supported.",
+ f:[["API","PodCertificateRequest + projected volume"],["Lifetime","kubernetes.io signers: at most 24 hours"],["Signer","You choose: SPIRE, a vendor, your own"]],
+ d:["The kubelet asks your chosen signer for a certificate and mounts key and chain into the pod: no Secret, no cert-manager.","Signers can issue SPIFFE client certificates, filling the role service-account JWTs fill today.","Expect SPIRE and vendors to plug in as signers, making SPIFFE the default shape of Kubernetes identity."],
+ fit:"The likely future default for Kubernetes workloads; plan signers around it.",s:[["Kubernetes blog","https://kubernetes.io/blog/2026/08/28/kubernetes-v1-37-pod-certificates-and-cluster-trust-bundles/"]],
+ t:["Built-in certificate issuance API","Whatever the signer issues (SPIFFE supported)","Native, no Secrets, short-lived","Needs a signer; new in v1.37","Future default for Kubernetes identity"]},
+{id:"consumers",r:4,n:"Clouds that accept SVIDs: AWS and Azure",one:"Not issuers: they trade an SVID for cloud credentials, so no cloud keys are stored anywhere.",
+ f:[["AWS","IAM Roles Anywhere takes X.509-SVIDs; OIDC federation takes JWT-SVIDs"],["Azure","Entra workload identity federation takes SPIRE JWT-SVIDs"],["Also","Vault, the Claude API"]],
+ d:["Roles Anywhere: register your SPIFFE CA as a trust anchor and map SPIFFE IDs to roles; the SPIFFE project's aws-spiffe-workload-helper does it from the Workload API.","AWS doesn't issue SPIFFE identities itself.","Entra needs RS256-signed JWT-SVIDs (SPIRE defaults to ES256), published through SPIRE's OIDC discovery provider.","One SPIFFE identity can reach AWS, Azure, GCP and SaaS APIs with no stored keys: the strongest practical case for SPIFFE in a multi-cloud bank."],
+ fit:"Every route above: this is how SPIFFE removes cloud keys.",s:[["aws-spiffe-workload-helper","https://pkg.go.dev/github.com/spiffe/aws-spiffe-workload-helper"],["Entra + SPIRE","https://docs.azure.cn/en-us/entra/workload-id/workload-identity-federation-spiffe-spire"]],
+ t:["Cloud IAM consuming SVIDs","No (consumers)","No cloud keys anywhere","RS256 needed for Entra; govern the SPIFFE-ID-to-role mapping","Every option above"]}
+];
+$("#cards").innerHTML=P.map(p=>`<article class="card ${RC[p.r]}" data-r="${p.r}" id="p-${p.id}">
+<span class="tag">${RN[p.r]}</span><h3>${esc(p.n)}</h3><p class="one">${esc(p.one)}</p>
+<dl class="facts">${p.f.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+<div class="fit"><b>Best fit:</b> ${esc(p.fit)}</div>
+<details><summary>More</summary><ul>${p.d.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>
+<div class="src">Sources: ${p.s.map(([t,u])=>`<a href="${u}">${esc(t)}</a>`).join(" · ")}</div></article>`).join("");
+$("#tbl").innerHTML=P.map(p=>`<tr data-r="${p.r}"><td><a href="#p-${p.id}">${esc(p.n.replace(/ \(.*\)/,""))}</a></td>${p.t.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("");
+
+/* filters, kept in sync across routes, cards and table */
+function setFilter(f){
+ document.querySelectorAll("#filters button,#filters2 button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===f));
+ document.querySelectorAll("#routeBtns .route").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===f));
+ document.querySelectorAll(".card").forEach(c=>c.classList.toggle("dim",f!=="all"&&c.dataset.r!==f));
+ document.querySelectorAll("#tbl tr").forEach(r=>r.classList.toggle("hide",f!=="all"&&r.dataset.r!==f));
+}
+document.querySelectorAll("#filters,#filters2").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(b)setFilter(b.dataset.f)}));
+document.querySelectorAll("#routeBtns .route").forEach(b=>b.addEventListener("click",()=>{const on=b.getAttribute("aria-pressed")==="true";setFilter(on?"all":b.dataset.r);if(!on)$("#products").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}));
+
+/* chooser */
+function choose(){
+ const os=document.querySelector("input[name=os]:checked").value,team=document.querySelector("input[name=team]:checked").value;
+ const need=[...document.querySelectorAll("input[name=need]:checked")].map(x=>x.value);
+ const core=os==="y"?["Red Hat zero trust workload identity manager","as the supported SPIRE core on OpenShift"]:team==="y"?["Upstream SPIRE","as the self-run core, with HSM-held keys and nested servers per region"]:["Defakto or Teleport","as the issuer, so you don't build a SPIRE team first"];
+ const add=[];
+ if(os==="y"&&team==="y")add.push("Upstream SPIRE for VMs and bare metal outside OpenShift, federated with the operator.");
+ if(need.includes("human"))add.push("Teleport Machine & Workload Identity, if one platform for privileged human access and workloads matters (check federation needs).");
+ if(need.includes("mesh"))add.push("Greymatter.io, if a FIPS-validated mesh, gateway and identity platform is wanted as one product.");
+ if(need.includes("saas"))add.push("Aembit or Vault Enterprise to broker SaaS and legacy credentials alongside SPIFFE.");
+ if(need.includes("agents"))add.push("Defakto's agent identity, and GCP Agent Identity for agents on Google Cloud; keep task scope in token exchange as in the POC.");
+ if(need.includes("gcp"))add.push("GCP managed workload identities, federated into the core by trust bundle.");
+ add.push("AWS IAM Roles Anywhere and Entra workload identity federation, so no cloud keys are stored.");
+ $("#result").innerHTML=`<h3>First shortlist</h3><p style="margin:0 0 6px"><b>Core:</b> ${esc(core[0])} ${esc(core[1])}.</p><b>Add:</b><ul>${add.map(a=>`<li>${esc(a)}</li>`).join("")}</ul><p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Then test the shortlist with the POC: the apps don't change.</p>`;
+}
+$("#quiz").addEventListener("change",choose);choose();
+</script>
+</body>
+</html>
