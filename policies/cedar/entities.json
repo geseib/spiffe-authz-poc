@@ -7,6 +7,7 @@
     "carol": {"role": "approver", "desk": "rates"}
   },
   "agents": {
-    "spiffe://aws.poc.internal/ns/bank/sa/payments-agent": {"groups": ["payments"]}
+    "spiffe://aws.poc.internal/ns/bank/sa/payments-agent": {"groups": ["payments"]},
+    "spiffe://aws.poc.internal/ns/bank/sa/research-agent": {"groups": ["research"]}
   }
 }

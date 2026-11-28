@@ -16,13 +16,40 @@ forbid (principal, action == Bank::Action::"ApprovePayment", resource)
 when { resource.owner == principal.name };
 
 // ---- Agents (tool gateway) ----
+// Required conditions live in the permits, so a missing or stale fact
+// ("unknown") means no permit matches: deny. The forbids only name the reason.
 
-// Payments agents may call the payment tools, but only on accounts owned by
-// the human they act for (delegation, not impersonation).
-@id("agent_acts_for_owner")
+// Read tools: only on accounts owned by the person the agent acts for, while
+// that person is active and their session is live, inside the task's account.
+@id("agent_reads_for_owner")
 permit (
     principal in Bank::AgentGroup::"payments",
-    action in [Bank::Action::"GetBalance", Bank::Action::"CheckApproval", Bank::Action::"SendPayment"],
+    action in [Bank::Action::"GetBalance", Bank::Action::"CheckApproval"],
     resource
 )
-when { resource.owner == context.onBehalfOf };
+when {
+    resource.owner == context.onBehalfOf &&
+    context.subject.status == "active" && context.subject.session == "active" &&
+    context.delegation.account == context.account
+};
+
+// Payments: as above, and within the task the person delegated
+// (same creditor, amount no more than the delegated maximum).
+@id("agent_pays_within_delegation")
+permit (principal in Bank::AgentGroup::"payments", action == Bank::Action::"SendPayment", resource)
+when {
+    resource.owner == context.onBehalfOf &&
+    context.subject.status == "active" && context.subject.session == "active" &&
+    context.delegation.account == context.account &&
+    context.payee == context.delegation.creditor &&
+    context.amount <= context.delegation.max
+};
+
+// Named reasons for the audit log (the permits already fail without these).
+@id("revoked_session")
+forbid (principal, action in [Bank::Action::"GetBalance", Bank::Action::"CheckApproval", Bank::Action::"SendPayment"], resource)
+when { context.subject.session == "revoked" };
+
+@id("leaver")
+forbid (principal, action in [Bank::Action::"GetBalance", Bank::Action::"CheckApproval", Bank::Action::"SendPayment"], resource)
+when { context.subject.status == "leaver" };

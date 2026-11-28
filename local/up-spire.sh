@@ -9,7 +9,7 @@ chmod 755 "$RUN"
 ensure_user() {
   id "$1" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$1"
 }
-for u in "$WEBAPP_USER" "$AGENT_USER" "$GATEWAY_USER"; do ensure_user "$u"; done
+for u in "$WEBAPP_USER" "$AGENT_USER" "$AGENT2_USER" "$GATEWAY_USER" "$IDP_USER" "$STS_USER" "$SIGNALS_USER" "$HR_USER"; do ensure_user "$u"; done
 id "$PG_USER" >/dev/null 2>&1 || useradd --system --create-home --shell /bin/bash "$PG_USER"
 
 start_domain() { # name td server_port bundle_port health_port peer_td peer_bundle_port
@@ -62,6 +62,11 @@ entry() { # domain parent_node spiffe_path uid dns federates_with
 entry aws "$AWS_TD" aws-node-1 ns/bank/sa/webapp        "$(id -u "$WEBAPP_USER")"  "webapp.$AWS_TD"       "$GCP_TD"
 entry aws "$AWS_TD" aws-node-1 ns/bank/sa/tool-gateway  "$(id -u "$GATEWAY_USER")" "tool-gateway.$AWS_TD" "$GCP_TD"
 entry aws "$AWS_TD" aws-node-1 ns/bank/sa/payments-agent "$(id -u "$AGENT_USER")"  "payments-agent.$AWS_TD" "$GCP_TD"
+entry aws "$AWS_TD" aws-node-1 ns/bank/sa/research-agent "$(id -u "$AGENT2_USER")" "research-agent.$AWS_TD" "$GCP_TD"
+entry aws "$AWS_TD" aws-node-1 ns/iam/sa/idp           "$(id -u "$IDP_USER")"     "idp.$AWS_TD"          "$GCP_TD"
+entry aws "$AWS_TD" aws-node-1 ns/iam/sa/token-service "$(id -u "$STS_USER")"     "token-service.$AWS_TD" "$GCP_TD"
+entry aws "$AWS_TD" aws-node-1 ns/iam/sa/signals       "$(id -u "$SIGNALS_USER")" "signals.$AWS_TD"      "$GCP_TD"
+entry aws "$AWS_TD" aws-node-1 ns/hr/sa/hr-feed        "$(id -u "$HR_USER")"      "hr-feed.$AWS_TD"      "$GCP_TD"
 entry gcp "$GCP_TD" gcp-node-1 ns/data/sa/postgres      "$(id -u "$PG_USER")"      "$PG_HOST"             "$AWS_TD"
 
 log "SPIRE is up: $AWS_TD <-> $GCP_TD federated"

@@ -27,20 +27,37 @@ namespace Bank {
     context: { amount: Long }
   };
 
-  // Agent tool calls at the tool gateway. onBehalfOf = the delegating human.
+  // Agent tool calls at the tool gateway. Context comes from the verified,
+  // certificate-bound token (who the agent acts for, the task it was given)
+  // and from the local fact cache fed by the signals hub.
   action "GetBalance" appliesTo {
     principal: [Agent],
     resource: [Account],
-    context: { onBehalfOf: String }
+    context: {
+      onBehalfOf: String,                                   // token sub: the person
+      subject: { status: String, session: String },         // live facts (or "unknown" if stale)
+      delegation: { account: String, creditor: String, max: Long },  // token authorization_details
+      account: String, payee: String, amount: Long          // this request
+    }
   };
   action "CheckApproval" appliesTo {
     principal: [Agent],
     resource: [Account],
-    context: { onBehalfOf: String }
+    context: {
+      onBehalfOf: String,                                   // token sub: the person
+      subject: { status: String, session: String },         // live facts (or "unknown" if stale)
+      delegation: { account: String, creditor: String, max: Long },  // token authorization_details
+      account: String, payee: String, amount: Long          // this request
+    }
   };
   action "SendPayment" appliesTo {
     principal: [Agent],
     resource: [Account],
-    context: { onBehalfOf: String }
+    context: {
+      onBehalfOf: String,                                   // token sub: the person
+      subject: { status: String, session: String },         // live facts (or "unknown" if stale)
+      delegation: { account: String, creditor: String, max: Long },  // token authorization_details
+      account: String, payee: String, amount: Long          // this request
+    }
   };
 }

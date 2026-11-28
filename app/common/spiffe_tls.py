@@ -15,7 +15,9 @@ from datetime import timezone
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
-from spiffe import X509Source
+from spiffe import JwtSvid, TrustDomain, WorkloadApiClient, X509Source
+
+from .events import emit
 
 
 class SpiffeIdentity:
@@ -23,7 +25,8 @@ class SpiffeIdentity:
         self.workdir = Path(workdir)
         self.workdir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        self.source = X509Source(socket_path=f"unix://{agent_socket}", timeout_in_seconds=30)
+        self.socket = f"unix://{agent_socket}"
+        self.source = X509Source(socket_path=self.socket, timeout_in_seconds=30)
         self.rotations = 0
         self._materialize()
         self.source.subscribe_for_updates(self._materialize)
@@ -53,6 +56,13 @@ class SpiffeIdentity:
                 )
                 self._write(f"bundle-{bundle.trust_domain.name}.pem", pem)
             self.rotations += 1
+            leaf = svid.leaf
+            emit(os.environ.get("COMPONENT", "workload"), "svid.rotated" if self.rotations > 1 else "svid.issued",
+                 ("SVID rotated" if self.rotations > 1 else "SVID received from SPIRE") + f": {svid.spiffe_id}",
+                 level="ok", lane="identity", spiffeId=str(svid.spiffe_id),
+                 serial=format(leaf.serial_number, "x"),
+                 notAfter=leaf.not_valid_after_utc.isoformat(),
+                 trustBundles=sorted(b.trust_domain.name for b in self.source.bundles))
 
     # -- facts ---------------------------------------------------------------
     @property
@@ -73,8 +83,35 @@ class SpiffeIdentity:
         return format(self.source.svid.leaf.serial_number, "x")
 
     @property
+    def cert_der(self) -> bytes:
+        return self.source.svid.leaf.public_bytes(serialization.Encoding.DER)
+
+    @property
+    def not_after(self) -> float:
+        return self.source.svid.leaf.not_valid_after_utc.timestamp()
+
+    @property
     def trust_domains(self) -> list[str]:
         return sorted(b.trust_domain.name for b in self.source.bundles)
+
+    # -- JWT-SVIDs (for systems that take tokens, e.g. token exchange) ----------
+    def _wl(self) -> WorkloadApiClient:
+        if not hasattr(self, "_wlc"):
+            self._wlc = WorkloadApiClient(socket_path=self.socket)
+        return self._wlc
+
+    def jwt_svid(self, audience: str) -> str:
+        """A short-lived JWT-SVID (signed by the SPIRE server) for one audience."""
+        return self._wl().fetch_jwt_svid(audience={audience}).token
+
+    def validate_jwt_svid(self, token: str, audience: str) -> str:
+        """Verify a JWT-SVID against SPIRE's JWT bundle; returns its SPIFFE ID."""
+        unverified = JwtSvid.parse_insecure(token, {audience})
+        bundles = self._wl().fetch_jwt_bundles()
+        bundle = bundles.get_bundle_for_trust_domain(unverified.spiffe_id.trust_domain)
+        if bundle is None:
+            raise ValueError(f"no JWT bundle for {unverified.spiffe_id.trust_domain}")
+        return str(JwtSvid.parse_and_validate(token, bundle, {audience}).spiffe_id)
 
     def path(self, name: str) -> str:
         return str(self.workdir / name)

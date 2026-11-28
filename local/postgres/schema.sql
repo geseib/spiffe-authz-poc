@@ -19,6 +19,7 @@ CREATE TABLE payments (
     requested_by  text NOT NULL,   -- SPIFFE ID of the agent
     on_behalf_of  text NOT NULL,   -- human the agent acts for
     approved_by   text,
+    token_id      text,            -- jti of the task token that authorized it
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 

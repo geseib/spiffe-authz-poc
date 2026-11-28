@@ -1,3 +1,4 @@
 spiffe==0.4.0
 cedarpy==4.12.2
 psycopg[binary]==3.3.9
+PyJWT==2.15.0

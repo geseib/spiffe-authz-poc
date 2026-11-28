@@ -5,8 +5,9 @@
 * Authorizes every human action with embedded Cedar.
 * Shows the live workload identity, the database link and the agent decision log.
 
-Human sign-in is simulated with a ?as=<user> picker. In production this is the
-corporate IdP (OIDC), and the user entity comes from HR/entitlement feeds.
+Humans sign in through the IdP with the OpenID Connect authorization code
+flow and PKCE; the ID token is verified against the IdP's JWKS. The user
+entity (role, desk) still comes from the demo entity feed.
 """
 
 from __future__ import annotations
@@ -14,7 +15,10 @@ from __future__ import annotations
 import html
 import json
 import os
+import secrets
 import sys
+import time
+import urllib.request
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,7 +27,10 @@ from urllib.parse import parse_qs, urlparse
 import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common.browser import pkce_pair  # noqa: E402
 from common.cedar_pdp import CedarPdp  # noqa: E402
+from common.events import emit  # noqa: E402
+from common.jose import JwksCache  # noqa: E402
 from common.spiffe_tls import SpiffeIdentity  # noqa: E402
 
 CFG = {
@@ -35,7 +42,21 @@ CFG = {
     "pg_port": int(os.environ.get("PG_PORT", "5433")),
     "pg_domain": os.environ.get("PG_TRUST_DOMAIN", "gcp.poc.internal"),
     "decision_log": os.environ.get("DECISION_LOG", ""),
+    "idp": os.environ.get("IDP_ISSUER", "http://127.0.0.1:8090"),
 }
+COMP = "webapp"
+CLIENT_ID = "bank-webapp"
+REDIRECT = f"http://127.0.0.1:{CFG['listen'][1]}/callback"
+PENDING: dict[str, dict] = {}   # state -> {verifier, nonce}
+SESSIONS: dict[str, dict] = {}  # session cookie -> {user, sid, amr}
+
+
+def idp_get(path: str) -> dict:
+    with urllib.request.urlopen(CFG["idp"] + path, timeout=5) as r:
+        return json.loads(r.read())
+
+
+idp_keys = JwksCache(CFG["idp"], lambda: idp_get("/jwks"))
 
 identity = SpiffeIdentity(CFG["agent_socket"], CFG["workdir"])
 cedar = CedarPdp()
@@ -67,7 +88,8 @@ input{padding:6px;border:1px solid #cdd3dd;border-radius:6px;margin-right:6px}bu
 """
 
 
-def page(user: str, flash: tuple[bool, str] | None) -> str:
+def page(sess: dict, flash: tuple[bool, str] | None) -> str:
+    user = sess["user"]
     who = cedar.directory["users"][user]
     parts = []
 
@@ -151,11 +173,12 @@ def page(user: str, flash: tuple[bool, str] | None) -> str:
 <table><tr><th>Time</th><th>Tool</th><th>For</th><th>Request</th><th>Result</th><th>Policies</th></tr>
 {''.join(drows) or '<tr><td colspan=6 class=muted>No agent calls yet.</td></tr>'}</table></section>""")
 
-    nav = "".join(f'<a class="{"me" if u == user else ""}" href="/login?as={u}">{u}</a>' for u in USERS)
+    nav = (f'signed in via OIDC ({"+".join(sess["amr"])}), IdP session <code style="color:#14213d">{esc(sess["sid"][:8])}…</code>'
+           f' <a href="/logout">Sign out</a> <a href="{CFG["idp"]}/admin">IdP sessions</a>')
     fl = f'<div class="flash {"ok" if flash[0] else "no"}">{esc(flash[1])}</div>' if flash else ""
     return f"""<!doctype html><html><head><meta charset=utf-8><title>SPIFFE + Cedar + Dogwood POC</title>
 <style>{CSS}</style></head><body><header><div><b>Bank POC</b> &middot; signed in as <b>{esc(user)}</b>
-({esc(who['role'])}, {esc(who['desk'])} desk)</div><div class=muted>demo sign-in: {nav}</div></header>
+({esc(who['role'])}, {esc(who['desk'])} desk)</div><div class=muted>{nav}</div></header>
 <main>{fl}{''.join(parts)}</main></body></html>"""
 
 
@@ -165,10 +188,12 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("webapp: " + fmt % args + "\n")
 
-    def user(self) -> str:
+    def cookie(self, name: str) -> str | None:
         c = SimpleCookie(self.headers.get("Cookie", ""))
-        u = c["user"].value if "user" in c else "alice"
-        return u if u in USERS else "alice"
+        return c[name].value if name in c else None
+
+    def session(self) -> dict | None:
+        return SESSIONS.get(self.cookie("session") or "")
 
     def send_html(self, code: int, body: str, headers: dict | None = None):
         data = body.encode()
@@ -184,22 +209,71 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         q = parse_qs(url.query)
         if url.path == "/login":
-            u = q.get("as", ["alice"])[0]
-            u = u if u in USERS else "alice"
-            return self.send_html(303, "", {"Location": "/", "Set-Cookie": f"user={u}; Path=/; HttpOnly; SameSite=Strict"})
+            verifier, challenge = pkce_pair()
+            state, nonce = secrets.token_urlsafe(12), secrets.token_urlsafe(12)
+            PENDING[state] = {"verifier": verifier, "nonce": nonce, "at": time.time()}
+            emit(COMP, "oidc.redirect", "Sending the browser to the IdP (code flow, PKCE S256, state + nonce)",
+                 lane="identity", code_challenge=challenge[:12] + "…")
+            from urllib.parse import urlencode
+            loc = CFG["idp"] + "/authorize?" + urlencode({
+                "response_type": "code", "client_id": CLIENT_ID, "redirect_uri": REDIRECT, "scope": "openid accounts",
+                "state": state, "nonce": nonce, "code_challenge": challenge, "code_challenge_method": "S256"})
+            return self.send_html(302, "", {"Location": loc,
+                                            "Set-Cookie": f"oidc_state={state}; Path=/; HttpOnly; SameSite=Lax"})
+        if url.path == "/callback":
+            return self.callback(q)
+        if url.path == "/logout":
+            SESSIONS.pop(self.cookie("session") or "", None)
+            return self.send_html(303, "", {"Location": "/", "Set-Cookie": "session=; Path=/; Max-Age=0"})
         if url.path == "/health":
             return self.send_html(200, identity.spiffe_id)
         if url.path == "/":
+            sess = self.session()
+            if not sess:
+                return self.send_html(200, f"""<!doctype html><meta charset=utf-8><title>Bank POC</title><style>{CSS}</style>
+<header><b>Bank POC</b></header><main><section class=wide><h2>Sign in</h2>
+<p>Humans sign in at the bank's identity provider (OpenID Connect, code flow with PKCE, password + MFA push).
+Demo password: <code>demo</code>.</p><p><a href="/login"><button>Sign in with the bank IdP</button></a></p></section></main>""")
             flash = None
             if "msg" in q:
                 flash = (q.get("ok", ["0"])[0] == "1", q["msg"][0])
-            return self.send_html(200, page(self.user(), flash))
+            return self.send_html(200, page(sess, flash))
         self.send_html(404, "not found")
+
+    def callback(self, q: dict):
+        state = q.get("state", [""])[0]
+        p = PENDING.pop(state, None)
+        if not p or state != self.cookie("oidc_state"):
+            emit(COMP, "oidc.callback", "Callback refused: state doesn't match this browser", level="deny")
+            return self.send_html(400, "state mismatch")
+        if "error" in q:
+            return self.send_html(403, f"sign-in failed: {esc(q['error'][0])}")
+        from urllib.parse import urlencode
+        req = urllib.request.Request(CFG["idp"] + "/token", data=urlencode({
+            "grant_type": "authorization_code", "code": q.get("code", [""])[0], "redirect_uri": REDIRECT,
+            "client_id": CLIENT_ID, "code_verifier": p["verifier"]}).encode())
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                tok = json.loads(r.read())
+            claims = idp_keys.verify(tok["id_token"], audience=CLIENT_ID)
+        except Exception as e:  # noqa: BLE001
+            emit(COMP, "oidc.callback", f"Sign-in failed: {e}", level="deny")
+            return self.send_html(403, f"sign-in failed: {esc(e)}")
+        if claims.get("nonce") != p["nonce"] or claims["sub"] not in USERS:
+            return self.send_html(403, "nonce mismatch or unknown user")
+        cookie = secrets.token_urlsafe(24)
+        SESSIONS[cookie] = {"user": claims["sub"], "sid": claims["sid"], "amr": claims.get("amr", [])}
+        emit(COMP, "oidc.login", f"{claims['sub']} signed in: ID token verified (signature, aud, nonce)",
+             level="ok", lane="identity", user=claims["sub"], sid=claims["sid"], amr=claims.get("amr"))
+        return self.send_html(303, "", {"Location": "/", "Set-Cookie": f"session={cookie}; Path=/; HttpOnly; SameSite=Lax"})
 
     def do_POST(self):
         if urlparse(self.path).path != "/approve":
             return self.send_html(404, "not found")
-        user = self.user()
+        sess = self.session()
+        if not sess:
+            return self.send_html(401, "sign in first")
+        user = sess["user"]
         form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode())
         try:
             account_id = form["account"][0].strip()
@@ -217,9 +291,14 @@ class Handler(BaseHTTPRequestHandler):
             if not ok:
                 why = ", ".join(reasons) or "no permit matched"
                 msg = f"Denied by Cedar ({why}): {user} may not approve payments from {account_id}"
-                return self.send_html(403, page(user, (False, msg)))
+                emit(COMP, "cedar.decision", f"Cedar denied {user} approving {amount:,} from {account_id} ({why})",
+                     level="deny", lane="policy", user=user, action="ApprovePayment", account=account,
+                     policies=reasons)
+                return self.send_html(403, page(sess, (False, msg)))
             cur.execute("INSERT INTO approvals (from_account, payee, amount, approver) VALUES (%s,%s,%s,%s)",
                         (account_id, payee, amount, user))
+        emit(COMP, "cedar.decision", f"Cedar allowed {user} to approve {amount:,} from {account_id} to {payee}",
+             level="ok", lane="policy", user=user, action="ApprovePayment", account=account, policies=reasons)
         from urllib.parse import quote
         msg = quote(f"Approved {amount:,} from {account_id} to {payee} (Cedar: {', '.join(reasons)})")
         self.send_html(303, "", {"Location": f"/?ok=1&msg={msg}"})

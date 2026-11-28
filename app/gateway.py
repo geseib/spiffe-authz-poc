@@ -1,12 +1,16 @@
 """Tool gateway: the policy enforcement point for agent tool calls.
 
-Every call goes through four gates, in order:
-  1. mTLS with SPIFFE SVIDs: the caller must hold a valid SVID from a trusted
-     trust domain, and must be a known agent.
-  2. Cedar: may this agent act on this account for this human? (stateless)
-  3. Dogwood: is this allowed given what this agent already did? (temporal)
-  4. Postgres: the gateway itself logs in with its own SVID and least-privilege role.
-Each decision is appended to a JSON-lines decision log.
+Every call passes six gates, in order, and each gate is a console event:
+  1. Identity    mTLS with SPIFFE SVIDs; the caller must be a registered agent.
+  2. Token       a token-service token: signature, issuer, audience, expiry,
+                 cnf bound to THIS connection's client certificate, act = caller.
+  3. Task        the request fits the token's authorization_details.
+  4. Facts       person's status and session from the local cache, withheld
+                 ("unknown") if older than this action's staleness budget.
+  5. Cedar       stateless policy over principal, action, resource, context.
+  6. Dogwood     temporal policy over this agent's recorded history.
+Then the gateway itself logs into Postgres with its own SVID and a narrow role.
+Decisions are also appended to a JSON-lines decision log.
 """
 
 from __future__ import annotations
@@ -14,24 +18,27 @@ from __future__ import annotations
 import json
 import os
 import re
-import socketserver
-import ssl
 import subprocess
 import sys
 import threading
 import time
 import uuid
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.cedar_pdp import CedarPdp  # noqa: E402
-from common.spiffe_tls import SpiffeIdentity, peer_spiffe_id  # noqa: E402
+from common.events import emit, short_id  # noqa: E402
+from common.jose import JwksCache, cert_thumbprint  # noqa: E402
+from common.mtls import JsonHandler, MtlsServer, mtls_call  # noqa: E402
+from common.receiver import SignalsReceiver  # noqa: E402
+from common.spiffe_tls import SpiffeIdentity  # noqa: E402
 
+COMP = "gateway"
 ROOT = Path(__file__).resolve().parents[1]
+TD = os.environ.get("TRUST_DOMAIN", "aws.poc.internal")
 CFG = {
     "agent_socket": os.environ["SPIFFE_AGENT_SOCKET"],
     "workdir": os.environ["SVID_DIR"],
@@ -40,17 +47,28 @@ CFG = {
     "pg_hostaddr": os.environ.get("PG_HOSTADDR", "127.0.0.1"),
     "pg_port": int(os.environ.get("PG_PORT", "5433")),
     "pg_domain": os.environ.get("PG_TRUST_DOMAIN", "gcp.poc.internal"),
-    "agent_domains": os.environ.get("AGENT_TRUST_DOMAINS", "aws.poc.internal").split(","),
+    "agent_domains": os.environ.get("AGENT_TRUST_DOMAINS", TD).split(","),
     "dogwood_bin": os.environ.get("DOGWOOD_PDP", str(ROOT / "bin" / "dogwood-pdp")),
     "dogwood_policy": str(ROOT / "policies" / "dogwood" / "payments.dw"),
     "dogwood_schema": str(ROOT / "policies" / "dogwood" / "schema.cedarschema"),
     "decision_log": os.environ["DECISION_LOG"],
+    "state_dir": Path(os.environ.get("STATE_DIR", "/tmp")),
+    "sts_id": os.environ.get("STS_SPIFFE_ID", f"spiffe://{TD}/ns/iam/sa/token-service"),
+    "sts_port": int(os.environ.get("STS_PORT", "8445")),
 }
+AUDIENCE = "payments-gateway"
 HOURLY_LIMIT = 100_000
 TOOLS = {"GetBalance", "CheckApproval", "SendPayment"}
+# Staleness budgets per action (seconds): how old the person's facts may be.
+BUDGET = {"GetBalance": float(os.environ.get("BUDGET_READ", "120")),
+          "CheckApproval": float(os.environ.get("BUDGET_CHECK", "60")),
+          "SendPayment": float(os.environ.get("BUDGET_PAY", "15"))}
 
 identity = SpiffeIdentity(CFG["agent_socket"], CFG["workdir"])
 cedar = CedarPdp()
+signals = SignalsReceiver(COMP, identity)
+sts_keys = JwksCache(CFG["sts_id"], lambda: mtls_call(identity, CFG["sts_port"], "GET", "/jwks",
+                                                      expect_id=CFG["sts_id"])[1])
 log_lock = threading.Lock()
 
 
@@ -68,8 +86,7 @@ class DogwoodClient:
 
     def event(self, **fields) -> dict:
         with self.lock:
-            # Dogwood needs strictly increasing timestamps (seconds).
-            ts = max(int(time.time()), self.last_ts + 1)
+            ts = max(int(time.time()), self.last_ts + 1)  # strictly increasing seconds
             self.last_ts = ts
             self.proc.stdin.write(json.dumps({"ts": ts, **fields}) + "\n")
             self.proc.stdin.flush()
@@ -95,7 +112,7 @@ def log_decision(record: dict) -> None:
         f.write(json.dumps(record) + "\n")
 
 
-def run_tool(tool: str, inp: dict, agent: str, on_behalf_of: str) -> dict:
+def run_tool(tool: str, inp: dict, agent: str, person: str, token_id: str) -> dict:
     with db() as conn, conn.cursor() as cur:
         if tool == "GetBalance":
             cur.execute("SELECT balance FROM accounts WHERE id = %s", (inp["account"],))
@@ -107,19 +124,16 @@ def run_tool(tool: str, inp: dict, agent: str, on_behalf_of: str) -> dict:
                      AND created_at > now() - interval '15 minutes'
                    ORDER BY created_at DESC LIMIT 1""",
                 (inp["account"], inp["payee"], inp["amount"]))
-            row = cur.fetchone()
-            return {"approved": row is not None}
+            return {"approved": cur.fetchone() is not None}
         if tool == "SendPayment":
             cur.execute(
-                """SELECT approver FROM approvals
-                   WHERE from_account = %s AND payee = %s AND amount = %s
-                   ORDER BY created_at DESC LIMIT 1""",
-                (inp["account"], inp["payee"], inp["amount"]))
+                """SELECT approver FROM approvals WHERE from_account = %s AND payee = %s AND amount = %s
+                   ORDER BY created_at DESC LIMIT 1""", (inp["account"], inp["payee"], inp["amount"]))
             row = cur.fetchone()
             cur.execute(
-                """INSERT INTO payments (from_account, payee, amount, requested_by, on_behalf_of, approved_by)
-                   VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-                (inp["account"], inp["payee"], inp["amount"], agent, on_behalf_of, row[0] if row else None))
+                """INSERT INTO payments (from_account, payee, amount, requested_by, on_behalf_of, approved_by, token_id)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                (inp["account"], inp["payee"], inp["amount"], agent, person, row[0] if row else None, token_id))
             return {"paymentId": int(cur.fetchone()[0])}
     raise ValueError(tool)
 
@@ -130,112 +144,201 @@ def normalize(tool: str, raw: dict) -> dict:
     return {"account": str(raw["account"]), "payee": str(raw["payee"]), "amount": int(raw["amount"])}
 
 
-def handle_tool(agent: str, tool: str, body: dict) -> tuple[int, dict]:
-    on_behalf_of = str(body.get("onBehalfOf", ""))
+class Deny(Exception):
+    def __init__(self, gate: str, why: str, code: int = 403, **detail):
+        super().__init__(why)
+        self.gate, self.why, self.code, self.detail = gate, why, code, detail
+
+
+def verify_token(auth: str, agent: str, cert_der: bytes, trace: str | None) -> dict:
+    if not auth.startswith("Bearer "):
+        raise Deny("token", "no token: agents must present a token from the token service", 401)
+    token = auth[7:]
+    try:
+        claims = sts_keys.verify(token, audience=AUDIENCE, typ="at+jwt")
+    except Exception as e:  # noqa: BLE001
+        raise Deny("token", f"token rejected: {e}", 401) from None
+    want = cert_thumbprint(cert_der)
+    got = (claims.get("cnf") or {}).get("x5t#S256")
+    if got != want:
+        raise Deny("token", "token is bound to a different certificate (stolen or stale copy)", 401,
+                   tokenCnf=got, callerCertThumbprint=want, tokenActor=(claims.get("act") or {}).get("sub"))
+    if (claims.get("act") or {}).get("sub") != agent:
+        raise Deny("token", "token names a different actor", 401)
+    emit(COMP, "gate.token", f"Token OK: issued by the token service for {claims['sub']} via {short_id(agent)}, "
+         f"bound to this connection's certificate, {int(claims['exp'] - time.time())} s left",
+         level="ok", lane="identity", trace=trace, sub=claims["sub"], act=claims["act"], sid=claims["sid"],
+         cnf=got, callerCert=want, expiresIn=int(claims["exp"] - time.time()), jti=claims["jti"],
+         jwksFetches=sts_keys.fetches)
+    return claims
+
+
+def explain(tool: str, context: dict, account: dict) -> str:
+    """Plain-language reasons why no permit matched (for the log; Cedar decides)."""
+    why = []
+    if account["owner"] != context["onBehalfOf"]:
+        why.append(f"{account['id']} belongs to {account['owner']}, not {context['onBehalfOf']}")
+    subj = context["subject"]
+    if subj["status"] != "active" or subj["session"] != "active":
+        why.append(f"person status {subj['status']}, session {subj['session']}")
+    if tool == "SendPayment":
+        d = context["delegation"]
+        if context["payee"] != d["creditor"]:
+            why.append(f"payee {context['payee']} isn't the delegated creditor {d['creditor']}")
+        if context["amount"] > d["max"]:
+            why.append(f"amount {context['amount']:,} is over the delegated maximum {d['max']:,}")
+    return "; ".join(why)
+
+
+def task_for(tool: str, inp: dict, details: list[dict]) -> dict:
+    for d in details:
+        if d.get("account") != inp["account"]:
+            continue
+        if tool == "SendPayment":
+            if d.get("type") == "payment":
+                return d
+        elif d.get("type") in ("payment", "account_read"):
+            return d
+    raise Deny("task", f"{tool} on {inp['account']} is outside the task this token was issued for",
+               details=details)
+
+
+def handle_tool(agent: str, cert_der: bytes, tool: str, body: dict, auth: str, trace: str | None) -> tuple[int, dict]:
     try:
         inp = normalize(tool, body.get("input", {}))
     except (KeyError, ValueError, TypeError):
         return 400, {"error": "bad input"}
-    record = {"agent": agent, "onBehalfOf": on_behalf_of, "tool": tool, "input": inp}
+    record = {"trace": trace, "agent": agent, "tool": tool, "input": inp}
+    try:
+        # Gate 2: token
+        claims = verify_token(auth, agent, cert_der, trace)
+        person = claims["sub"]
+        record.update(onBehalfOf=person, tokenId=claims["jti"])
 
-    # Gate 2: Cedar, with the account entity built from live data (the PIP).
-    with db() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, desk, owner FROM accounts WHERE id = %s", (inp["account"],))
-        row = cur.fetchone()
-    if not row:
-        return 404, {"error": "no such account"}
-    account = {"id": row[0], "desk": row[1], "owner": row[2]}
-    allowed, reasons = cedar.decide(("Bank::Agent", agent), tool, account, {"onBehalfOf": on_behalf_of})
-    record["cedar"] = {"decision": "Allow" if allowed else "Deny", "policies": reasons}
-    if not allowed:
-        log_decision({**record, "result": "denied by Cedar"})
-        return 403, {"decision": "Deny", "by": "cedar", "policies": reasons}
+        # Gate 3: task scope
+        task = task_for(tool, inp, claims.get("authorization_details") or [])
+        emit(COMP, "gate.task", f"Task OK: {tool} fits the delegated task ({task.get('type')} on {task['account']}"
+             + (f", to {task.get('creditor')}, max {int(task.get('max', 0)):,}" if task.get("type") == "payment" else "") + ")",
+             level="ok", lane="policy", trace=trace, task=task)
 
-    # Gate 3: Dogwood, with history. The gateway (not the agent) computes headroom.
-    request_id = str(uuid.uuid4())
-    event = {"action": tool, "agent": agent, "requestId": request_id, "input": inp}
-    if tool == "SendPayment":
-        event["gateway"] = {"headroom": HOURLY_LIMIT - inp["amount"]}
+        # Gate 4: facts with a staleness budget
+        facts = signals.facts.subject(person, claims["sid"], BUDGET[tool])
+        record["facts"] = facts
+        emit(COMP, "gate.facts",
+             f"Facts for {person}: status {facts['status']}, session {facts['session']}, "
+             f"{facts['factAgeSeconds']} s old (budget {int(BUDGET[tool])} s){'' if facts['fresh'] else ': TOO OLD, withheld'}",
+             level="ok" if facts["fresh"] and facts["session"] == "active" and facts["status"] == "active" else "warn",
+             lane="time", trace=trace, **facts)
 
-    def decide_and_run():
-        verdict = dogwood.event(kind="request", **event)
-        record["dogwood"] = verdict
-        if verdict.get("decision") != "Allow":
-            log_decision({**record, "result": "denied by Dogwood"})
-            return 403, {"decision": "Deny", "by": "dogwood", "policies": verdict.get("rules", []),
-                         "errors": verdict.get("errors", [])}
-        output = run_tool(tool, inp, agent, on_behalf_of)
-        dogwood.event(kind="response", output=output, **{k: v for k, v in event.items() if k != "gateway"})
-        log_decision({**record, "result": "executed", "output": output})
-        return 200, {"decision": "Allow", "output": output, "policies": verdict.get("rules", [])}
+        # Gate 5: Cedar with the account entity built from live data
+        with db() as conn, conn.cursor() as cur:
+            cur.execute("SELECT id, desk, owner FROM accounts WHERE id = %s", (inp["account"],))
+            row = cur.fetchone()
+        if not row:
+            return 404, {"error": "no such account"}
+        account = {"id": row[0], "desk": row[1], "owner": row[2]}
+        context = {"onBehalfOf": person,
+                   "subject": {"status": facts["status"], "session": facts["session"]},
+                   "delegation": {"account": task["account"], "creditor": str(task.get("creditor", "")),
+                                  "max": int(task.get("max", 0))},
+                   "account": inp["account"], "payee": inp.get("payee", ""), "amount": inp.get("amount", 0)}
+        t0 = time.perf_counter()
+        allowed, reasons = cedar.decide(("Bank::Agent", agent), tool, account, context)
+        ms = round((time.perf_counter() - t0) * 1000, 2)
+        record["cedar"] = {"decision": "Allow" if allowed else "Deny", "policies": reasons}
+        if not allowed:
+            why = ", ".join(reasons) if reasons else "no permit matched"
+            hint = explain(tool, context, account)
+            if hint and not reasons:
+                why += f" ({hint})"
+            if not reasons and not facts["fresh"]:
+                why += f": facts {facts['factAgeSeconds']} s old, over the {int(BUDGET[tool])} s budget"
+            raise Deny("cedar", f"Cedar denied: {why}", policies=reasons, context=context, account=account, ms=ms)
+        emit(COMP, "gate.cedar", f"Cedar allowed ({', '.join(reasons)}) in {ms} ms", level="ok", lane="policy",
+             trace=trace, policies=reasons, principal=agent, action=tool, resource=account, context=context, ms=ms)
 
-    if tool == "SendPayment":
-        with payment_lock:
-            return decide_and_run()
-    return decide_and_run()
+        # Gate 6: Dogwood, with history. The gateway (not the agent) computes headroom.
+        event = {"action": tool, "agent": agent, "requestId": str(uuid.uuid4()), "input": inp}
+        if tool == "SendPayment":
+            event["gateway"] = {"headroom": HOURLY_LIMIT - inp["amount"]}
+
+        def decide_and_run():
+            verdict = dogwood.event(kind="request", **event)
+            record["dogwood"] = verdict
+            if verdict.get("decision") != "Allow":
+                raise Deny("dogwood", "Dogwood denied: " + (", ".join(verdict.get("rules") or []) or
+                                                            "no matching approval in this agent's history"),
+                           rules=verdict.get("rules", []), errors=verdict.get("errors", []))
+            emit(COMP, "gate.dogwood", f"Dogwood allowed ({', '.join(verdict.get('rules') or [])})", level="ok",
+                 lane="time", trace=trace, rules=verdict.get("rules"))
+            output = run_tool(tool, inp, agent, person, claims["jti"])
+            dogwood.event(kind="response", output=output, **{k: v for k, v in event.items() if k != "gateway"})
+            emit(COMP, "db.write" if tool == "SendPayment" else "db.read",
+                 f"Postgres: {tool} done as role bank_gateway over mTLS → {json.dumps(output)}",
+                 level="ok", lane="data", trace=trace, role="bank_gateway", output=output,
+                 recorded={"on_behalf_of": person, "requested_by": agent, "token_id": claims["jti"]} if tool == "SendPayment" else None)
+            log_decision({**record, "result": "executed", "output": output})
+            return 200, {"decision": "Allow", "output": output, "policies": reasons + (verdict.get("rules") or [])}
+
+        if tool == "SendPayment":
+            with payment_lock:
+                return decide_and_run()
+        return decide_and_run()
+    except Deny as d:
+        emit(COMP, f"gate.{d.gate}", d.why, level="deny", lane={"token": "identity", "task": "policy", "cedar": "policy",
+             "dogwood": "time"}.get(d.gate, "policy"), trace=trace, **d.detail)
+        log_decision({**record, "result": f"denied at {d.gate}", "why": d.why})
+        return d.code, {"decision": "Deny", "by": d.gate, "why": d.why,
+                        "policies": d.detail.get("policies") or d.detail.get("rules") or []}
 
 
-class Handler(BaseHTTPRequestHandler):
-    server_version = "tool-gateway/0.1"
-
-    def log_message(self, fmt, *args):  # quieter logs
-        sys.stderr.write("gateway: " + fmt % args + "\n")
-
-    def _reply(self, code: int, payload: dict) -> None:
-        data = json.dumps(payload).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+class Handler(JsonHandler):
+    name = COMP
 
     def do_POST(self):
+        trace = self.headers.get("X-Trace-Id") or None
+        if self.path == "/ssf/events":
+            code, payload = signals.handle(self.peer_id(), self.json_body(), trace)
+            return self.reply(code, payload)
         # Gate 1: who is calling? (TLS already verified the chain.)
-        agent = peer_spiffe_id(self.connection)
+        agent = self.peer_id()
         if agent is None or agent not in cedar.directory["agents"]:
+            emit(COMP, "gate.identity", f"Refused: {agent or 'no SPIFFE ID'} is not a registered agent",
+                 level="deny", lane="transport", trace=trace)
             log_decision({"agent": agent, "tool": self.path, "result": "unknown workload identity"})
-            return self._reply(403, {"decision": "Deny", "by": "identity"})
+            return self.reply(403, {"decision": "Deny", "by": "identity"})
         m = re.fullmatch(r"/tools/(\w+)", self.path)
         if not m or m.group(1) not in TOOLS:
-            return self._reply(404, {"error": "no such tool"})
-        length = int(self.headers.get("Content-Length", "0"))
-        try:
-            body = json.loads(self.rfile.read(length) or b"{}")
-        except json.JSONDecodeError:
-            return self._reply(400, {"error": "bad json"})
-        code, payload = handle_tool(agent, m.group(1), body)
-        self._reply(code, payload)
+            return self.reply(404, {"error": "no such tool"})
+        emit(COMP, "gate.identity", f"mTLS OK: caller is {short_id(agent)} (SVID verified against aws.poc.internal bundle); tool {m.group(1)}",
+             level="ok", lane="transport", trace=trace, caller=agent, tool=m.group(1),
+             callerCert=cert_thumbprint(self.peer_cert_der()))
+        code, payload = handle_tool(agent, self.peer_cert_der(), m.group(1), self.json_body(),
+                                    self.headers.get("Authorization", ""), trace)
+        self.reply(code, payload)
 
     def do_GET(self):
         if self.path == "/health":
-            return self._reply(200, {"spiffeId": identity.spiffe_id, "expires": identity.expires_at})
-        self._reply(404, {})
+            return self.reply(200, {"spiffeId": identity.spiffe_id, "expires": identity.expires_at})
+        self.reply(404, {})
 
 
-class MtlsServer(socketserver.ThreadingTCPServer):
-    allow_reuse_address = True
-    daemon_threads = True
-
-    def __init__(self, addr):
-        super().__init__(addr, Handler)
-        self._rot = -1
-        self._ctx = None
-
-    def context(self) -> ssl.SSLContext:
-        # Rebuild the TLS context whenever SPIRE has rotated our SVID.
-        if self._rot != identity.rotations:
-            self._ctx = identity.server_context(CFG["agent_domains"])
-            self._rot = identity.rotations
-        return self._ctx
-
-    def get_request(self):
-        sock, addr = self.socket.accept()
-        return self.context().wrap_socket(sock, server_side=True), addr
-
-    def handle_error(self, request, client_address):
-        sys.stderr.write(f"gateway: connection from {client_address} failed: {sys.exc_info()[1]}\n")
+def write_state():
+    while True:
+        try:
+            snap = {"updated": time.time(), "facts": signals.facts.view(), "budgets": BUDGET,
+                    "svid": {"id": identity.spiffe_id, "serial": identity.serial, "expires": identity.expires_at}}
+            p = CFG["state_dir"] / ".gateway.json"
+            p.write_text(json.dumps(snap))
+            os.replace(p, CFG["state_dir"] / "gateway.json")
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(1)
 
 
 if __name__ == "__main__":
     print(f"tool gateway {identity.spiffe_id} on https://{CFG['listen'][0]}:{CFG['listen'][1]}", flush=True)
-    MtlsServer(CFG["listen"]).serve_forever()
+    emit(COMP, "service.start", "Tool gateway up: identity → token → task → facts → Cedar → Dogwood → Postgres",
+         level="ok", lane="policy", budgets=BUDGET)
+    threading.Thread(target=write_state, daemon=True).start()
+    MtlsServer(CFG["listen"], Handler, identity, CFG["agent_domains"]).serve_forever()

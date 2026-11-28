@@ -14,12 +14,23 @@ GCP_TD="gcp.poc.internal"
 WEBAPP_USER="bank-webapp"
 AGENT_USER="bank-agent"
 GATEWAY_USER="bank-gateway"
+AGENT2_USER="bank-agent2"      # a second, less trusted agent (research)
+IDP_USER="bank-idp"
+STS_USER="bank-sts"
+SIGNALS_USER="bank-signals"
+HR_USER="bank-hr"
 PG_USER="postgres"
 
 PG_PORT=5433
 PG_HOST="postgres.${GCP_TD}"
 WEBAPP_PORT=8080
 GATEWAY_PORT=8444
+STS_PORT=8445
+SIGNALS_PORT=8446
+IDP_PORT=8090
+CONSOLE_PORT=8088
+EVENTS="$RUN/events"   # one JSON-lines file per component (see app/common/events.py)
+STATE="$RUN/state"     # live state snapshots for the console; signals.paused flag
 
 # Local daemons only talk to loopback and Unix sockets. Some gRPC clients
 # wrongly route even Unix-socket dials through HTTPS_PROXY, so run them
