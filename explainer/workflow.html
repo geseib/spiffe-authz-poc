@@ -22,7 +22,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,syste
 button{font:inherit;cursor:pointer;color:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--b);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100dvh}
+body:not(.big) header .back{display:none}
+body.big .app{grid-template-rows:auto 1fr auto}
 header{display:flex;align-items:center;gap:14px;padding:12px max(3vw,14px);border-bottom:1px solid var(--edge)}
 header h1{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--edge);min-height:40px;white-space:nowrap}
@@ -111,6 +113,7 @@ body.big .kick{font-size:15px}
 </head>
 <body>
 <div class="app">
+<script src="./site.js" data-page="workflow"></script>
 <header>
  <a class="back" href="./index.html" aria-label="Back to the explainer">← Explainer</a>
  <h1>One request, step by step: an agent in AWS writes to a database in GCP</h1>

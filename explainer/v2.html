@@ -258,18 +258,45 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 .barrow{grid-template-columns:minmax(0,1fr) 5em}.barrow .track{grid-column:1/3;grid-row:2}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.ways{margin:22px 0 4px;display:flex;flex-direction:column;gap:14px}
+.wv{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--b) 30%,var(--edge));background:color-mix(in srgb,var(--b) 5%,var(--bg))}
+.wv .wt{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
+.wv .wt b{font-size:16px;font-weight:800}
+.wv .wt span{font-size:14px;color:var(--soft)}
+.wv .opts2{display:flex;gap:8px;flex-wrap:wrap}
+.wv .opts2 a{display:flex;flex-direction:column;gap:1px;padding:8px 14px;min-height:44px;box-sizing:border-box;border-radius:10px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);text-decoration:none;line-height:1.3}
+.wv .opts2 a b{font-size:14px;font-weight:800}
+.wv .opts2 a span{font-size:12.5px;color:var(--soft)}
+.wv .opts2 a[aria-current]{border:2px solid var(--b)}
+.wv .opts2 a[aria-current] b{color:var(--b)}
+.wcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.wc{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:14px;border:1.5px solid var(--edge);border-top:5px solid var(--c);color:var(--ink);text-decoration:none;background:var(--bg);transition:transform .15s,box-shadow .15s}
+.wc:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.wc:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.wc svg{stroke:var(--c);fill:none}
+.wc b{font-size:16.5px;font-weight:800;line-height:1.25}
+.wc p{margin:0;font-size:14px;line-height:1.45;color:var(--soft)}
+.wc small{margin-top:auto;font-size:12.5px;font-weight:700;color:var(--soft)}
+@media(max-width:900px){.wcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.wc p{display:none}.wc{padding:12px}}
 </style>
 </head>
 <body>
+<script src="./site.js" data-page="read-v2"></script>
 
 <header class="band top"><div class="wrap">
 <h1>Identity and entitlements for the age of AI agents</h1>
 <p class="lede">The goal: give people, machines and AI agents only the permission they are entitled to, and only for the task in front of them. Follow one AI agent's request through a working proof of concept (POC), one stop at a time. Plain-English explanations come first; the fold-outs are for identity engineers.</p>
-<p class="vbar"><b>Version 2</b>: restructured for lighter chapters. <a href="./index.html">Compare with version 1</a></p>
-<a href="#present" class="btn present-btn" data-present>Present as slides</a>
-<a href="./workflow.html" class="btn ghost present-btn wf-btn">Watch one request, step by step</a>
-<a href="./products.html" class="btn ghost present-btn wf-btn">Who issues the identities? Products</a>
-<a href="./quiz.html" class="btn ghost present-btn wf-btn">Check your understanding</a>
+<div class="ways" aria-label="Ways to learn">
+<div class="wv"><div class="wt"><b>Read the explainer</b><span>You're reading version 2. Both cover the same ideas; switch any time.</span></div>
+<div class="opts2" role="group" aria-label="Version"><a href="./index.html"><b>Version 1</b><span>the original structure</span></a><a href="./v2.html" aria-current="page"><b>Version 2</b><span>lighter chapters, more hands-on</span></a></div></div>
+<div class="wcards">
+<a class="wc" href="#present" data-present style="--c:var(--k)"><svg width="28" height="28" viewBox="0 0 28 28" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="22" height="14" rx="2"/><path d="M14 19v4M9 23h10" stroke-linecap="round"/></svg><b>Present as slides</b><p>24 slides for a room. The animated walkthrough is slide 17.</p><small>24 slides · full screen</small></a>
+<a class="wc" href="./workflow.html" style="--c:var(--g)"><svg width="28" height="28" viewBox="0 0 28 28" stroke-width="2" aria-hidden="true"><circle cx="6" cy="14" r="3"/><circle cx="22" cy="14" r="3"/><path d="M9 14h10" stroke-dasharray="2 3"/></svg><b>Watch one request</b><p>An agent in AWS writes to a database in GCP, one step at a time.</p><small>36 steps · adjustable speed</small></a>
+<a class="wc" href="./products.html" style="--c:var(--a)"><svg width="28" height="28" viewBox="0 0 28 28" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="2"/><rect x="16" y="4" width="8" height="8" rx="2"/><rect x="4" y="16" width="8" height="8" rx="2"/><rect x="16" y="16" width="8" height="8" rx="2"/></svg><b>Who issues the identities?</b><p>What enterprises run in production, compared, with a chooser.</p><small>11 products</small></a>
+<a class="wc" href="./quiz.html" style="--c:var(--r)"><svg width="28" height="28" viewBox="0 0 28 28" stroke-width="2" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M9 14l3.5 3.5L19 11" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Check your understanding</b><p>New scenarios. Every option explains itself after you answer.</p><small data-quiz-progress>20 questions</small></a>
+</div></div>
 <div class="journey" aria-label="The journey of one request">
 <ol class="line" id="line"></ol>
 <div class="cap"><div class="who" id="capWho"></div><p id="capText"></p><div class="btns" style="margin:0"><button class="btn ghost" id="jPrev">Back</button><button class="btn" id="jNext">Next stop</button></div></div>
