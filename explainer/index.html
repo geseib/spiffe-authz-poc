@@ -262,6 +262,13 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 .wc small{margin-top:auto;font-size:12.5px;font-weight:700;color:var(--soft)}
 @media(max-width:900px){.wcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.wc p{display:none}.wc{padding:12px}}
+
+.dk .ic{display:block;width:52px;height:52px;margin:0 0 10px;color:#111318}
+.dk-box>.ic{float:left;width:44px;height:44px;margin:3px 14px 0 0}
+.dk-stop i{display:grid!important;place-items:center}
+.dk-stop i .ic{width:42px;height:42px;margin:0}
+.dk-stat .k .ic,.dk-table .ic{display:inline-block;vertical-align:-10px;width:44px;height:44px;margin:0 14px 0 0}
+.dk-stat .k .ic{width:38px;height:38px;vertical-align:-9px;color:#5b6170}
 </style>
 </head>
 <body>
@@ -1216,7 +1223,7 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 .present-btn::before{content:"";width:0;height:0;border-left:12px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
 </style>
 
-<div class="dk" id="deck" role="dialog" aria-modal="true" aria-label="Presentation">
+<div class="dk" id="deck" role="dialog" aria-modal="true" aria-label="Presentation"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="ic-client" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M1.5 20h21"/></symbol><symbol id="ic-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01"/></symbol><symbol id="ic-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol><symbol id="ic-cert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="1.5"/><path d="M7 7.5h10M7 11h6"/><circle cx="16" cy="17" r="3"/><path d="M14.3 19.5L13.5 23l2.5-1.3 2.5 1.3-.8-3.5"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3M16.5 6.5l3 3M14 9l2 2"/></symbol><symbol id="ic-agent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13.5h.01M15 13.5h.01M9.5 17h5"/><circle cx="12" cy="3.5" r="1"/></symbol><symbol id="ic-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19h10.5a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6 1.5A3.8 3.8 0 0 0 7 19z"/></symbol><symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 15v2"/></symbol><symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="ic-token" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5h18v3a2 2 0 0 0 0 3v3H3v-3a2 2 0 0 0 0-3z"/><path d="M15 7.5v9" stroke-dasharray="1.5 2"/></symbol><symbol id="ic-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></symbol><symbol id="ic-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z"/></symbol><symbol id="ic-request" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h15M13 6l6 6-6 6"/></symbol></svg>
 <div class="dk-stage" id="dkStage">
 
 <section class="dk-slide" data-c="#111318" data-title="Identity and entitlements for the age of AI agents">
@@ -1224,12 +1231,12 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <h2 class="dk-h xl">Identity and entitlements for the age of AI agents</h2>
 <p class="dk-p soft">Fine-grained, task-scoped access for people, machines and agents, one request at a time</p>
 <div class="dk-line">
-<div class="dk-stop"><i style="--c:#111318"></i><b>Ask</b><span>the request</span></div>
-<div class="dk-stop"><i style="--c:#0a5cff"></i><b>Identity</b><span>who are you</span></div>
-<div class="dk-stop"><i style="--c:#00a05a"></i><b>Transport</b><span>mutual TLS</span></div>
-<div class="dk-stop"><i style="--c:#ffb400"></i><b>Rules</b><span>Cedar</span></div>
-<div class="dk-stop"><i style="--c:#e6261f"></i><b>History</b><span>Dogwood</span></div>
-<div class="dk-stop"><i style="--c:#111318"></i><b>Act + log</b><span>the data</span></div>
+<div class="dk-stop"><i style="--c:#111318"><svg class="ic" aria-hidden="true"><use href="#ic-request"/></svg></i><b>Ask</b><span>the request</span></div>
+<div class="dk-stop"><i style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-cert"/></svg></i><b>Identity</b><span>who are you</span></div>
+<div class="dk-stop"><i style="--c:#00a05a"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg></i><b>Transport</b><span>mutual TLS</span></div>
+<div class="dk-stop"><i style="--c:#ffb400"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg></i><b>Rules</b><span>Cedar</span></div>
+<div class="dk-stop"><i style="--c:#e6261f"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg></i><b>History</b><span>Dogwood</span></div>
+<div class="dk-stop"><i style="--c:#111318"><svg class="ic" aria-hidden="true"><use href="#ic-database"/></svg></i><b>Act + log</b><span>the data</span></div>
 </div>
 </section>
 
@@ -1237,9 +1244,9 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Why this exists</div>
 <h2 class="dk-h">The right caller, with only the permission this task needs</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#dfe2e8"><b>People</b>Approve, view, change things in apps</div>
-<div class="dk-box" style="--c:#dfe2e8"><b>Machines</b>Run system-defined jobs, like nightly reconciliation</div>
-<div class="dk-box" style="--c:#0a5cff"><b>AI agents</b>System tasks, or impromptu tasks a person hands them, alone or in teams</div>
+<div class="dk-box" style="--c:#dfe2e8"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg><b>People</b>Approve, view, change things in apps</div>
+<div class="dk-box" style="--c:#dfe2e8"><svg class="ic" aria-hidden="true"><use href="#ic-server"/></svg><b>Machines</b>Run system-defined jobs, like nightly reconciliation</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-agent"/></svg><b>AI agents</b>System tasks, or impromptu tasks a person hands them, alone or in teams</div>
 </div>
 <p class="dk-small">Not "this team can write that database, forever". This caller, this task, now.</p>
 </section>
@@ -1248,10 +1255,10 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Why this exists</div>
 <h2 class="dk-h">Every decision is one sentence with four parts</h2>
 <div class="dk-row">
-<div class="dk-box fill" style="--c:#0a5cff;--t:#e8f0ff"><b>Principal</b>who</div>
-<div class="dk-box fill" style="--c:#ffb400;--t:#fff4d6"><b>Action</b>what</div>
-<div class="dk-box fill" style="--c:#00a05a;--t:#e3f6ec"><b>Resource</b>on what</div>
-<div class="dk-box fill" style="--c:#e6261f;--t:#fde8e7"><b>Context</b>where, when, which task, for whom</div>
+<div class="dk-box fill" style="--c:#0a5cff;--t:#e8f0ff"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg><b>Principal</b>who</div>
+<div class="dk-box fill" style="--c:#ffb400;--t:#fff4d6"><svg class="ic" aria-hidden="true"><use href="#ic-bolt"/></svg><b>Action</b>what</div>
+<div class="dk-box fill" style="--c:#00a05a;--t:#e3f6ec"><svg class="ic" aria-hidden="true"><use href="#ic-database"/></svg><b>Resource</b>on what</div>
+<div class="dk-box fill" style="--c:#e6261f;--t:#fde8e7"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg><b>Context</b>where, when, which task, for whom</div>
 </div>
 <p class="dk-p" style="margin-top:44px">Payments agent, for Alice · send a payment · account ACC-100 · approved, within limit, in us-east-1</p>
 <p class="dk-small">Location is context: the same agent in another region is the same agent.</p>
@@ -1261,9 +1268,9 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Why this exists</div>
 <h2 class="dk-h">Right agent, right person, wrong route</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#dfe2e8"><b>The task</b>Change a balance through the banking application</div>
+<div class="dk-box" style="--c:#dfe2e8"><svg class="ic" aria-hidden="true"><use href="#ic-client"/></svg><b>The task</b>Change a balance through the banking application</div>
 <div class="dk-arrow">→</div>
-<div class="dk-box" style="--c:#dfe2e8"><b>The request</b>Write rows directly to the database</div>
+<div class="dk-box" style="--c:#dfe2e8"><svg class="ic" aria-hidden="true"><use href="#ic-database"/></svg><b>The request</b>Write rows directly to the database</div>
 <div class="dk-arrow">→</div>
 <div class="dk-box" style="--c:#e6261f;display:grid;place-items:center"><span class="dk-big no">Deny</span></div>
 </div>
@@ -1274,9 +1281,9 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Foundations</div>
 <h2 class="dk-h">Identity and access management is two jobs</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#0a5cff"><b>Authenticate</b>Who are you?<br><br><span style="color:#5b6170">Ends with a proven name</span></div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg><b>Authenticate</b>Who are you?<br><br><span style="color:#5b6170">Ends with a proven name</span></div>
 <div class="dk-arrow">→</div>
-<div class="dk-box" style="--c:#ffb400"><b>Authorize</b>What may you do, here, now?<br><br><span style="color:#5b6170">Ends with allow or deny</span></div>
+<div class="dk-box" style="--c:#ffb400"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg><b>Authorize</b>What may you do, here, now?<br><br><span style="color:#5b6170">Ends with allow or deny</span></div>
 </div>
 <p class="dk-small">AuthN and AuthZ. Authorization never sees the password; it trusts the proven name.</p>
 </section>
@@ -1285,8 +1292,8 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Foundations</div>
 <h2 class="dk-h">Most credentials are cash. A certificate is card plus PIN.</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#e6261f"><b>Bearer</b>Password · API key · session cookie · JWT and access tokens · refresh tokens<br><br><span class="dk-tag no">Whoever holds it can use it</span></div>
-<div class="dk-box" style="--c:#00a05a"><b>Proof of possession</b>Certificate used in mutual TLS<br><br><span class="dk-tag ok">Useless without the private key</span></div>
+<div class="dk-box" style="--c:#e6261f"><svg class="ic" aria-hidden="true"><use href="#ic-token"/></svg><b>Bearer</b>Password · API key · session cookie · JWT and access tokens · refresh tokens<br><br><span class="dk-tag no">Whoever holds it can use it</span></div>
+<div class="dk-box" style="--c:#00a05a"><svg class="ic" aria-hidden="true"><use href="#ic-cert"/></svg><b>Proof of possession</b>Certificate used in mutual TLS<br><br><span class="dk-tag ok">Useless without the private key</span></div>
 </div>
 <p class="dk-small">AWS STS credentials sit in between: requests are signed, but the keys themselves can be copied.</p>
 </section>
@@ -1325,10 +1332,10 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Foundations</div>
 <h2 class="dk-h">An agent carries two names and one task</h2>
 <div class="dk-grid2">
-<div class="dk-stat"><div class="k">For whom (sub)</div><div class="v">alice</div></div>
-<div class="dk-stat"><div class="k">Acting (act)</div><div class="v">payments agent</div></div>
-<div class="dk-stat"><div class="k">Task: pay ACME (authorization details)</div><div class="v">1 payment ≤ 60,000</div></div>
-<div class="dk-stat"><div class="k">Expires</div><div class="v">in 5 minutes</div></div>
+<div class="dk-stat"><div class="k"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg>For whom (sub)</div><div class="v">alice</div></div>
+<div class="dk-stat"><div class="k"><svg class="ic" aria-hidden="true"><use href="#ic-agent"/></svg>Acting (act)</div><div class="v">payments agent</div></div>
+<div class="dk-stat"><div class="k"><svg class="ic" aria-hidden="true"><use href="#ic-token"/></svg>Task: pay ACME (authorization details)</div><div class="v">1 payment ≤ 60,000</div></div>
+<div class="dk-stat"><div class="k"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg>Expires</div><div class="v">in 5 minutes</div></div>
 </div>
 <p class="dk-small">Never "the agent becomes Alice": that is the confused-deputy trap.</p>
 </section>
@@ -1337,11 +1344,11 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#0a5cff"></i>Identity</div>
 <h2 class="dk-h">Workloads get an identity without a password</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#0a5cff"><b>Program asks</b>"Who am I?"</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-code"/></svg><b>Program asks</b>"Who am I?"</div>
 <div class="dk-arrow">→</div>
-<div class="dk-box" style="--c:#0a5cff"><b>SPIRE checks</b>Which machine, which program</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg><b>SPIRE checks</b>Which machine, which program</div>
 <div class="dk-arrow">→</div>
-<div class="dk-box fill" style="--c:#0a5cff;--t:#e8f0ff"><b>10-minute certificate</b>Renews itself</div>
+<div class="dk-box fill" style="--c:#0a5cff;--t:#e8f0ff"><svg class="ic" aria-hidden="true"><use href="#ic-cert"/></svg><b>10-minute certificate</b>Renews itself</div>
 </div>
 <p class="dk-small">No secret to store. A stolen one goes stale in minutes. An unknown program gets nothing.</p>
 </section>
@@ -1350,9 +1357,9 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#0a5cff"></i>Identity</div>
 <h2 class="dk-h">Two clouds trust each other's signers</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#0a5cff"><b>AWS trust domain</b>Signs the web app, gateway, agent</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-cloud"/></svg><b>AWS trust domain</b>Signs the web app, gateway, agent</div>
 <div class="dk-arrow">⇄</div>
-<div class="dk-box" style="--c:#0a5cff"><b>GCP trust domain</b>Signs the database</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-cloud"/></svg><b>GCP trust domain</b>Signs the database</div>
 </div>
 <p class="dk-p" style="margin-top:40px">They swap public <b>trust bundles</b>. Each still signs only its own.</p>
 <p class="dk-small">SPIFFE today keeps you on the IETF WIMSE standards path.</p>
@@ -1363,9 +1370,9 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <h2 class="dk-h">Both ends prove themselves before any query runs</h2>
 <table class="dk-table">
 <tr><th>Caller</th><th>Result</th></tr>
-<tr><td>Web app</td><td><span class="dk-tag ok">Connected</span> no password</td></tr>
-<tr><td>Tool gateway</td><td><span class="dk-tag ok">Connected</span> least-privilege role</td></tr>
-<tr><td>Payments agent</td><td><span class="dk-tag no">Refused</span> valid identity, no role</td></tr>
+<tr><td><svg class="ic" aria-hidden="true"><use href="#ic-client"/></svg>Web app</td><td><span class="dk-tag ok">Connected</span> no password</td></tr>
+<tr><td><svg class="ic" aria-hidden="true"><use href="#ic-server"/></svg>Tool gateway</td><td><span class="dk-tag ok">Connected</span> least-privilege role</td></tr>
+<tr><td><svg class="ic" aria-hidden="true"><use href="#ic-agent"/></svg>Payments agent</td><td><span class="dk-tag no">Refused</span> valid identity, no role</td></tr>
 </table>
 <p class="dk-small">A valid identity is necessary, not sufficient.</p>
 </section>
@@ -1428,10 +1435,10 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Real-time data</div>
 <h2 class="dk-h">Move the data to the decision, not the decision to the data</h2>
 <div class="dk-grid2">
-<div class="dk-box" style="--c:#0a5cff"><b>Carry it</b>In the token: login time, MFA, who delegated</div>
-<div class="dk-box" style="--c:#00a05a"><b>Push and cache</b>HR, entitlements, classification, ahead of time</div>
-<div class="dk-box" style="--c:#e6261f"><b>Record locally</b>What the caller just did</div>
-<div class="dk-box" style="--c:#ffb400"><b>Pull, with a deadline</b>Rare: a new payee's sanctions check</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-token"/></svg><b>Carry it</b>In the token: login time, MFA, who delegated</div>
+<div class="dk-box" style="--c:#00a05a"><svg class="ic" aria-hidden="true"><use href="#ic-database"/></svg><b>Push and cache</b>HR, entitlements, classification, ahead of time</div>
+<div class="dk-box" style="--c:#e6261f"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg><b>Record locally</b>What the caller just did</div>
+<div class="dk-box" style="--c:#ffb400"><svg class="ic" aria-hidden="true"><use href="#ic-cloud"/></svg><b>Pull, with a deadline</b>Rare: a new payee's sanctions check</div>
 </div>
 </section>
 
@@ -1462,8 +1469,8 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-kick"><i style="--c:#111318"></i>Getting there</div>
 <h2 class="dk-h">Old and new, without rewriting every caller</h2>
 <div class="dk-row">
-<div class="dk-box" style="--c:#0a5cff"><b>Broker beside every caller</b>Certificate for new resources; a 15-minute password for old ones</div>
-<div class="dk-box" style="--c:#ffb400"><b>Front door beside every resource</b>Accepts both; policy sees one name and how it signed in</div>
+<div class="dk-box" style="--c:#0a5cff"><svg class="ic" aria-hidden="true"><use href="#ic-key"/></svg><b>Broker beside every caller</b>Certificate for new resources; a 15-minute password for old ones</div>
+<div class="dk-box" style="--c:#ffb400"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg><b>Front door beside every resource</b>Accepts both; policy sees one name and how it signed in</div>
 </div>
 <p class="dk-p" style="margin-top:40px">A database migrates: one registry entry changes. The agent doesn't.</p>
 <p class="dk-small">Migrated resources never fall back to passwords.</p>
