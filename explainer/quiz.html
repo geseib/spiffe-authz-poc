@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check Your Understanding: Identity and Entitlements for AI Agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Companion to "Identity and entitlements for the age of AI agents": same palette and type. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111318,#eef0f4);--soft:light-dark(#5b6170,#a3a9b7);
+--panel:light-dark(#f4f5f7,#171b22);--edge:light-dark(#dfe2e8,#2a303b);
+--b:light-dark(#0a5cff,#5b93ff);--g:light-dark(#00874c,#2fd27f);--a:light-dark(#b07a00,#ffc53d);--r:light-dark(#d01f18,#ff6b66);
+--okb:light-dark(#e3f6ec,#0c2a1c);--nob:light-dark(#fde8e7,#3a1312);--bt:light-dark(#e8f0ff,#0f2147)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--edge);padding:28px 0 22px}
+.back{display:inline-flex;gap:6px;align-items:center;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--edge);min-height:40px}
+.back:hover{background:var(--panel)}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;letter-spacing:-.025em;margin:18px 0 10px;font-weight:800}
+.lede{color:var(--soft);font-size:18px;margin:0;max-width:62ch}
+.how{font-size:14.5px;color:var(--soft);margin-top:10px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--edge)}
+.bar .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.score{font-weight:800;font-size:15px}
+.track{flex:1;min-width:120px;height:8px;background:var(--panel);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--g);width:0;transition:width .3s}
+.bar button{font:600 14px Figtree,sans-serif;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer}
+.topics{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0}
+.topics button{font:600 13px Figtree,sans-serif;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.topics button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:20px 0 60px}
+.q{border:1.5px solid var(--edge);border-radius:16px;padding:18px 20px;margin:18px 0}
+.q.hide{display:none}
+.qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--soft);font-weight:700}
+.qh .t{background:var(--panel);border-radius:999px;padding:2px 10px;text-transform:uppercase;letter-spacing:.04em}
+.qh .multi{background:var(--bt);color:var(--b);border-radius:999px;padding:2px 10px}
+.q h2{font-size:19px;line-height:1.4;margin:8px 0 6px;font-weight:700}
+.q .scn{background:var(--panel);border-radius:10px;padding:10px 13px;font-size:15.5px;margin:8px 0}
+.opts{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.opt label{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:16px}
+.opt label:hover{background:var(--panel)}
+.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--ink)}
+.opt .why{display:none;grid-column:2;font-size:14.5px;line-height:1.5;margin-top:6px;padding-top:6px;border-top:1px dashed var(--edge)}
+.q.done .opt label{cursor:default}
+.q.done .opt .why{display:block}
+.q.done .opt.right label{border-color:var(--g);background:var(--okb)}
+.q.done .opt.wrongpick label{border-color:var(--r);background:var(--nob)}
+.verdict{font-weight:800;margin-right:4px}
+.opt.right .verdict{color:var(--g)}.opt:not(.right) .verdict{color:var(--r)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.actions button{font:700 15px Figtree,sans-serif;border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.actions button:disabled{opacity:.4;cursor:not-allowed}
+.result{font-weight:800}
+.result.ok{color:var(--g)}.result.no{color:var(--r)}
+.learn{display:none;margin-top:12px;font-size:15px;background:var(--panel);border-radius:10px;padding:10px 13px}
+.q.done .learn{display:block}
+.learn a{font-weight:700}
+.end{border:3px solid var(--ink);border-radius:16px;padding:18px 20px;margin-top:26px;background:var(--panel)}
+.end h2{margin:0 0 6px}
+footer{padding:20px 0 60px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="back" href="./index.html">← Back to the explainer</a>
+<h1>Check your understanding</h1>
+<p class="lede">New situations, same ideas. These questions don't ask what the page said; they ask what you'd decide in a scenario you haven't seen. Every option explains itself after you answer.</p>
+<p class="how">Pick an answer (some questions take more than one), then press <b>Check</b>. Each choice then shows why it is right, or what it actually describes if it isn't. Your progress stays in this browser.</p>
+<div class="topics" id="topics" role="group" aria-label="Filter by topic"></div>
+</div></header>
+<div class="bar"><div class="wrap">
+<span class="score" id="score">0 of 0 answered</span>
+<div class="track" aria-hidden="true"><i id="prog"></i></div>
+<button id="reset">Start over</button>
+</div></div>
+<main><div class="wrap" id="qs"></div>
+<div class="wrap"><div class="end" id="end" hidden></div></div></main>
+<footer><div class="wrap"><a href="./index.html">Explainer</a> · <a href="./workflow.html">Watch one request</a> · <a href="./products.html">Who issues the identities?</a></div></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* Each question: topic, scenario, question, options [text, correct?, explanation], learn link.
+   Scenarios deliberately differ from the explainer's payments example. */
+const Q=[
+{t:"Basics",s:"A reconciliation service connects to the ledger API with a valid, unexpired client certificate. The TLS handshake completes. The API answers 403 Forbidden.",q:"What does that tell you?",o:[
+["The ledger knows who the caller is, and decided it may not do this.",1,"Right. A completed mutual TLS handshake means authentication worked: the ledger verified the certificate. A 403 is an authorization decision about this caller, action and resource, so look at the policy, not the certificate."],
+["Authentication failed, because the certificate wasn't trusted.",0,"That would fail the TLS handshake itself (or return 401), so the request would never reach a 403. Authentication is about proving who you are; it already succeeded here."],
+["The certificate had expired.",0,"An expired certificate is rejected during the handshake, before any HTTP status. Expiry is an authentication-time check."],
+["The service used a bearer token, which isn't allowed.",0,"Nothing in the scenario involves a token. Bearer versus proof of possession is about how a credential can be reused if copied, not why this request was refused."]],
+l:["basics","AuthN vs AuthZ"]},
+{t:"Credentials",multi:1,s:"A debug log accidentally captured these values. An attacker copies them to their own laptop.",q:"Which can the attacker use as-is, from anywhere, until they expire or are revoked? Select all that apply.",o:[
+["A long-lived API key.",1,"Right. An API key is a bearer credential: whoever holds the string is the caller. It works from anywhere until someone rotates it."],
+["A 5-minute JWT access token with no cnf (binding) claim.",1,"Right. An unbound JWT is a bearer token. The signature stops editing, not copying, so it works for whoever presents it until it expires."],
+["An AWS STS session (access key ID, secret access key and session token).",1,"Right. With all three values the attacker can sign their own API requests until the session expires. (A single captured signed request is different: it only replays for a few minutes.)"],
+["A DPoP-bound access token, without the private key.",0,"Bound tokens need a fresh proof signed with the holder's private key on every request. The token alone is useless: that is proof of possession."],
+["A workload's X.509 certificate (the public certificate file only).",0,"A certificate is public by design. Using it in mutual TLS requires its private key, so copying the certificate alone gives nothing."]],
+l:["credentials","Bearer vs proof of possession"]},
+{t:"JWT",s:"An engineer decodes an access token on a JWT website, changes \"role\": \"viewer\" to \"role\": \"admin\", re-encodes it, and sends it to an API that verifies tokens properly.",q:"What happens?",o:[
+["It's rejected: the signature no longer matches the edited header and payload.",1,"Right. A JWT's signature covers the exact header and payload bytes. Any edit breaks it, and the attacker can't re-sign without the issuer's private key. The API must also pin the expected algorithm so an attacker can't switch to \"none\"."],
+["It's accepted, because the token is still valid base64.",0,"Base64url is only an encoding, readable by anyone. Validity comes from the signature, not the encoding."],
+["It's rejected because JWTs are encrypted, so editing corrupts the ciphertext.",0,"Most JWTs are signed (JWS), not encrypted. Their contents are readable. Encrypted tokens (JWE) exist but are a different format."],
+["It's accepted unless the token has expired.",0,"Expiry is checked, but only after the signature. A tampered token fails before expiry matters."]],
+l:["inside-jwt","Inside a JWT"]},
+{t:"JWT",s:"An access token contains sub, iss, aud, exp and scope \"payments:approve\". A team wants to decide, from the token alone, whether this user may approve a 2,000,000 payment from account FX-881 right now.",q:"Best assessment?",o:[
+["The token says who and gives a coarse permission; this decision also needs policy over the account, the amount and current facts.",1,"Right. Scopes are coarse labels fixed when the token was minted. Whether this person may approve this payment now depends on the account's desk, limits, separation of duties and live status, which belong in a policy decision at request time."],
+["Fine: payments:approve covers it.",0,"A scope can't say which accounts, which amounts or whether the person changed teams this morning. Treating it as the decision is how over-broad access happens."],
+["Put every account ID and limit the user has into the token.",0,"Tokens would bloat, and the data would be frozen until expiry, so changes and revocations wouldn't take effect. Tokens carry identity and coarse grants; facts belong in the decision."],
+["Put the user's directory groups into the token and check those.",0,"That's groups-as-permissions: coarse, slow to change, and stale for the token's lifetime. Groups are useful as attributes, not as the final decision."]],
+l:["inside-jwt","What's identity vs permission in a token"]},
+{t:"Delegation",s:"A scheduling agent needs to book one meeting by reading a manager's calendar and creating an event.",q:"Which approach best fits least privilege?",o:[
+["Token exchange: the manager's token plus the agent's own identity buy a short-lived token naming both (sub and act), scoped to this calendar task.",1,"Right. The result says for whom, who is acting and what exactly, for minutes. Every call is attributable to both, and it can't be used for email, files or a different person."],
+["Give the agent the manager's full access token.",0,"That's impersonation: the agent can do everything the manager can until the token expires, and logs can't tell the agent from the manager."],
+["Store the manager's password in the agent's vault.",0,"A long-lived bearer secret with full power, which also breaks MFA and accountability."],
+["Give the agent its own admin service account.",0,"The agent's power would no longer depend on the person it serves, so it could book on anyone's calendar. That's a classic confused deputy setup."]],
+l:["oauth","Delegation and token exchange"]},
+{t:"Delegation",s:"An agent's exchanged token carries a cnf claim binding it to the agent's certificate. An attacker gets the token from a memory dump, but the private key is held in a TPM and isn't exposed. The attacker replays the token from their own host.",q:"What happens?",o:[
+["It fails: the attacker can't present the certificate whose hash matches cnf, because that needs the private key.",1,"Right. The service compares cnf with the client certificate on the TLS connection. Without the key, the attacker can't use that certificate. If the key were stolen too, short lifetimes and revocation are the remaining defences."],
+["It works until the token expires.",0,"That describes an unbound (bearer) token. Binding is exactly what stops this."],
+["It works if the attacker's host is in the same trust domain.",0,"Trust domain membership doesn't help. The binding is to one specific certificate, not to any certificate from the domain."],
+["It fails only after a revocation event arrives.",0,"Revocation is a separate control for when the person or session should lose access. Binding stops the copy immediately, with no event needed."]],
+l:["oauth","Proof of possession"]},
+{t:"Workload identity",s:"Two containers run on the same Kubernetes node: a payments service and a log shipper that has been compromised. Both can reach the SPIRE agent's socket.",q:"Why doesn't the log shipper receive the payments service's SVID?",o:[
+["The SPIRE agent attests the caller (pod, service account, image) and only issues identities whose registration selectors match it.",1,"Right. The caller presents no credential; the agent asks the kernel and kubelet who is on the other end of the socket. The log shipper's attributes match the log shipper's entry, not payments'."],
+["The SVID is encrypted with the payments service's password.",0,"There is no password: workload identity exists to remove shared secrets. Issuance is decided by attestation."],
+["Kubernetes network policy blocks the request.",0,"The Workload API is a local socket, so network policy isn't what protects it. Even with socket access, attestation decides what is issued."],
+["The SPIRE server checks the container's IP address.",0,"IP addresses are shared and reused, which makes them weak identity. SPIRE uses attested attributes, not network location."]],
+l:["identity","Workload attestation"]},
+{t:"Workload identity",s:"Workloads in a new GCP project must call a service in AWS that currently trusts only aws.bank.example identities.",q:"What's the SPIFFE way to connect them?",o:[
+["Run a SPIRE server for gcp.bank.example, exchange trust bundles (federation), and have the AWS service allow specific gcp.bank.example SPIFFE IDs.",1,"Right. Each domain keeps its own signer, so a compromise stays inside one domain. Federation lets each side verify the other's identities, and authorization still names exactly which callers are allowed."],
+["Copy the AWS SPIRE server's CA private key into GCP.",0,"That makes one signer for both clouds: steal it once and you can mint identities everywhere. Federation exists to avoid sharing signing keys."],
+["Have the AWS SPIRE server issue aws.bank.example IDs to the GCP workloads using join tokens.",0,"That labels GCP workloads as AWS ones and attests them with a one-time secret instead of GCP's own signed instance identity. It blurs the trust boundary."],
+["Use a shared API key during the migration.",0,"A bearer secret shared across clouds is the problem workload identity removes, and temporary keys tend to become permanent."]],
+l:["federation","Federation"]},
+{t:"Transport",s:"Service X requires mutual TLS and accepts any client certificate that chains to the bank's trust bundle.",q:"What's the main risk?",o:[
+["Every workload in the trust domain can call X: it authenticates callers but doesn't authorize them.",1,"Right. mTLS proves who the caller is. X must still check the caller's SPIFFE ID or ask policy whether that workload may call this route."],
+["None: mutual TLS is zero trust.",0,"Zero trust needs both: strong identity on every connection and a decision about what that identity may do."],
+["Traffic between them isn't encrypted.",0,"TLS encrypts the traffic. The gap is authorization, not confidentiality."],
+["Only the server's identity is verified.",0,"That describes ordinary one-way TLS. With mutual TLS both sides present certificates."]],
+l:["mtls","Mutual TLS: authenticated isn't authorized"]},
+{t:"Cedar",s:"Policy 1 permits traders to view trade blotters. Policy 2 forbids anyone on the restricted list from viewing blotters for instrument ZX9. A trader on the restricted list asks for ZX9's blotter.",q:"What does Cedar decide?",o:[
+["Deny: a matching forbid always wins over any permit.",1,"Right. Cedar collects every matching policy; if any forbid matches, the answer is deny. That makes guardrails like restricted lists safe to add without touching permits."],
+["Allow, because the permit is listed first.",0,"Cedar has no ordering. It isn't a firewall list read top to bottom; reordering policies never changes the answer."],
+["Whichever policy is more specific wins.",0,"Cedar has no specificity rule. Forbid-overrides-permit is the only conflict rule."],
+["An error, because the policies conflict.",0,"Overlapping permit and forbid policies are normal and expected in Cedar. The result is a clean deny."]],
+l:["cedar","Cedar's habits"]},
+{t:"Cedar",s:"A forbid says: forbid when principal.clearance < resource.level. Clearance is optional in the schema, and some contractors don't have it. A permit matches a contractor's request.",q:"What happens for those contractors?",o:[
+["Allow: the forbid errors on the missing attribute and is skipped, so it fails open.",1,"Right. Cedar skips any policy whose condition errors, forbids included. Fix it by putting must-have conditions in the permit, guarding with \"principal has clearance &&\", validating entities against the schema, and treating evaluation errors as deny."],
+["Deny, because the forbid can't be evaluated.",0,"That's the intuitive answer and the trap. An erroring policy is skipped, not treated as matched."],
+["Cedar refuses to evaluate the request.",0,"Cedar returns a decision and lists the errors in its diagnostics. You must check those diagnostics yourself."],
+["Allow only if the permit is listed first.",0,"Order never matters in Cedar. The allow here comes from the forbid being skipped."]],
+l:["cedar","The skip-on-error trap"]},
+{t:"Dogwood",s:"New rule: an agent may not move funds within 10 minutes after the beneficiary's bank details were changed.",q:"Where does this rule belong?",o:[
+["A temporal policy over the recorded history of actions, evaluated where the requests pass (Dogwood-style \"formerly within\").",1,"Right. The rule is about what happened before, so it needs a history the enforcement point keeps and the agent can't edit. A temporal policy states that directly."],
+["A plain Cedar policy, with no extra data.",0,"Cedar is stateless: it decides from this request's principal, action, resource and context. It works only if a trusted system supplies \"last changed at\" as a fact, which means building the history store yourself."],
+["A beneficiary_changed_at claim in the agent's token.",0,"The token was minted before the change, so the claim would be stale, and tokens aren't a place for fast-changing facts."],
+["The agent's own memory of what it did.",0,"The agent must not own the evidence that limits it. A compromised or confused agent could forget or rewrite it. The gateway keeps the record."]],
+l:["dogwood","History and time windows"]},
+{t:"Real-time facts",multi:1,s:"The decision point's local fact cache is 40 seconds behind. Staleness budgets: wire transfer 15 s, update postal address 2 minutes, view statement 10 minutes.",q:"Which requests should still be decided normally? Select all that apply.",o:[
+["View statement (10-minute budget).",1,"Right. Facts 40 seconds old are well inside 10 minutes, so decide normally."],
+["Update postal address (2-minute budget).",1,"Right. 40 seconds is inside the 2-minute budget."],
+["Wire transfer (15-second budget).",0,"40 seconds is over the 15-second budget. The facts it needs are withheld, the permit can't match, and the request is denied (fail closed) until the cache catches up."]],
+l:["realtime","Staleness budgets"]},
+{t:"Real-time facts",s:"Security disables a contractor at 10:00:00. The contractor's agent holds a task token valid until 10:04 and an SVID valid until 10:50.",q:"Which design stops the agent acting for the contractor at 10:00:05?",o:[
+["Push a session-revoked event to the token service and every decision point, which check fresh facts on each request.",1,"Right. Decision points stop honouring the still-valid token, and the issuer refuses new ones. Revoke at the issuer first, and push the change to where decisions happen."],
+["Wait for the token to expire.",0,"That leaves up to four minutes of access. Expiry is the backstop if revocation messages are lost, not the main control."],
+["Shorten tokens to 30 seconds and rely on that.",0,"Shorter tokens shrink the window but don't close it, and they add load and a hard dependency on the token service. They complement revocation rather than replace it."],
+["Revoke the agent's SVID.",0,"The agent isn't compromised and may serve other people. The contractor's access is what should end, so revoke the person's session."]],
+l:["realtime","Revocation"]},
+{t:"Resilience",s:"The SPIRE server in one region is down for 20 minutes. Workload SVIDs last 1 hour and rotate at half their lifetime.",q:"What happens to running workloads?",o:[
+["Existing SVIDs keep working (at least about 30 minutes remain); new workloads can't get identities until the server is back.",1,"Right. Agents keep serving what they have until expiry, so short outages go unnoticed by running services. Longer outages, scale-ups and new deployments are the risk, which is why issuers need high availability."],
+["All mutual TLS fails immediately.",0,"Certificates are verified locally against trust bundles. The server isn't on the request path."],
+["Workloads fall back to passwords.",0,"There are no passwords to fall back to, by design."],
+["Nothing, ever: SVIDs don't expire.",0,"SVIDs are short-lived on purpose. An outage longer than the remaining validity would cause failures."]],
+l:["resilience","When parts fail"]},
+{t:"Bridging",s:"A vendor appliance only supports JWT bearer authentication, with no mutual TLS. It must join the new model.",q:"Best approach?",o:[
+["Put an SVID-aware front door in front: callers use mTLS and policy at the proxy, which passes short-lived, audience-restricted tokens to the appliance.",1,"Right. The strong checks happen at the proxy, and the appliance only ever sees narrow tokens that expire in minutes. JWT-only isn't automatically insecure if tokens are short-lived and limited to one audience."],
+["Exempt it permanently.",0,"Exemptions become the weak point attackers aim for. Bridge it instead."],
+["Give it one long-lived JWT.",0,"That's a bearer secret with a long life, the very thing being removed."],
+["Turn off TLS so the proxy can inspect traffic.",0,"Inspection never requires dropping encryption. The proxy terminates and re-establishes TLS."]],
+l:["bridge","Bridging old and new"]},
+{t:"Entitlements",s:"An AD group, APP-PAY-APPROVE, grants approval rights in 40 applications. When people change teams, removing them takes 3 days via a ticket, and tokens last 8 hours.",q:"Which change most directly fixes the root problem?",o:[
+["Keep the identity provider for identity and attributes (role, department), and make the permission decision in policy at request time with fresh HR facts.",1,"Right. The root problem is the directory being the permission system. Attributes plus request-time policy mean a team change takes effect at the next decision, not after a ticket and a token lifetime."],
+["Create thousands of finer-grained groups.",0,"That's role explosion: more groups to request, review and forget, with the same delay."],
+["Lengthen token lifetimes to reduce sign-ins.",0,"That makes stale access last longer."],
+["Give agents the same groups as their users.",0,"That copies the users' over-broad standing access to agents, with no task scope."]],
+l:["goal","Fine-grained, task-scoped access"]},
+{t:"Architecture",s:"A decision needs four facts from four remote services. Each has a p99 latency of 60 ms. The target is a 10 ms p99 decision.",q:"What approach meets the target?",o:[
+["Stream the facts into a local cache next to the decision point, evaluate locally, and govern freshness with staleness budgets.",1,"Right. The network leaves the request path: lookups are in memory and freshness is measured and enforced, not hoped for."],
+["Call all four in parallel on each request.",0,"Parallel calls still wait for the slowest one, so p99 would be at least 60 ms, and any outage would block decisions."],
+["Cache each decision for an hour.",0,"Revocations and changes would be ignored for up to an hour. Cache facts with budgets, not decisions."],
+["Skip slow facts and allow.",0,"That's fail open: an attacker who slows a dependency gets access."]],
+l:["realtime","Moving data to the decision"]},
+{t:"Products",s:"A bank runs mostly OpenShift on-prem, wants supported SPIFFE quickly without building a SPIRE team first, and needs Azure access with no stored secrets.",q:"Best fit?",o:[
+["Red Hat's zero trust workload identity manager on OpenShift, with Entra workload identity federation accepting JWT-SVIDs for Azure.",1,"Right. It's supported SPIRE on the platform they already run, and Azure accepts SPIFFE JWT-SVIDs (signed with RS256) in place of stored client secrets."],
+["Istio's built-in CA.",0,"It gives mesh-internal identities per service account inside Kubernetes. It doesn't cover VMs or federate the way an enterprise core needs."],
+["AWS IAM Roles Anywhere as the issuer.",0,"Roles Anywhere consumes certificates to grant AWS credentials; it doesn't issue SPIFFE identities, and this need is Azure."],
+["Kubernetes Pod Certificates on their own.",0,"Pod Certificates need a signer to issue anything, and they don't solve Azure trust by themselves."]],
+l:["products","Who issues the identities?"]},
+{t:"Goal",s:"An agent normally runs in eu-west-1. Today one of its requests comes from us-east-1. EU client data may only be processed in the EU.",q:"How should location be treated?",o:[
+["As attested context in the decision: the agent is the same principal, and policy can require an EU location for EU data.",1,"Right. Identity answers who; location is a fact about this request. Policy can demand it, and attestation (for example SPIRE knowing the region) makes it trustworthy."],
+["As part of the identity, so the agent becomes a different principal in each region.",0,"Every move would create a new principal to entitle and review, and permissions would scatter. Some designs put region in the SPIFFE ID path for routing, but policy should still treat location as context."],
+["Ignore it: identity is enough.",0,"Then the data-residency rule can't be enforced at all."],
+["Put the location in the agent's token at sign-in.",0,"The token was minted earlier and somewhere else. Location must be observed at request time."]],
+l:["goal","Is location part of the principal?"]}
+];
+const LINK=id=>id==="products"?"./products.html#choose":"./index.html#"+id;
+const KEY="quiz-state-v1";let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function shuffle(a,seed){a=a.map((x,i)=>[x,i]);let s=seed;for(let i=a.length-1;i>0;i--){s=(s*9301+49297)%233280;const j=Math.floor(s/233280*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function render(){
+ $("#qs").innerHTML=Q.map((q,qi)=>{const order=shuffle(q.o,qi*7+3);const type=q.multi?"checkbox":"radio";
+  return `<section class="q" id="q${qi}" data-t="${esc(q.t)}"><div class="qh"><span class="t">${esc(q.t)}</span><span>Question ${qi+1} of ${Q.length}</span>${q.multi?'<span class="multi">Select all that apply</span>':""}</div>
+<div class="scn">${esc(q.s)}</div><h2>${esc(q.q)}</h2>
+<ul class="opts">${order.map(([o,oi])=>`<li class="opt${o[1]?" right-ans":""}" data-oi="${oi}"><label><input type="${type}" name="q${qi}" value="${oi}"><span>${esc(o[0])}<span class="why"><span class="verdict">${o[1]?"✓ Correct.":"✗ Not this one."}</span>${esc(o[2].replace(/^Right\. /,""))}</span></span></label></li>`).join("")}</ul>
+<div class="actions"><button data-check="${qi}" disabled>Check</button><span class="result" aria-live="polite"></span></div>
+<div class="learn">Review: <a href="${LINK(q.l[0])}">${esc(q.l[1])}</a></div></section>`}).join("");
+ Q.forEach((q,qi)=>{const sec=$("#q"+qi),btn=sec.querySelector("[data-check]");
+  sec.addEventListener("change",()=>{btn.disabled=!sec.querySelector("input:checked")});
+  btn.onclick=()=>{const picked=[...sec.querySelectorAll("input:checked")].map(i=>+i.value);grade(qi,picked);st[qi]=picked;save();update()};
+  if(st[qi]){st[qi].forEach(v=>{const i=sec.querySelector(`input[value="${v}"]`);if(i)i.checked=true});grade(qi,st[qi])}
+ });
+ update();
+}
+function grade(qi,picked){const q=Q[qi],sec=$("#q"+qi);
+ const right=q.o.map((o,i)=>o[1]?i:-1).filter(i=>i>=0);
+ const ok=picked.length===right.length&&picked.every(p=>right.includes(p));
+ sec.classList.add("done");sec.dataset.ok=ok?"1":"0";
+ sec.querySelectorAll(".opt").forEach(li=>{const oi=+li.dataset.oi;li.classList.toggle("right",q.o[oi][1]===1);li.classList.toggle("wrongpick",picked.includes(oi)&&!q.o[oi][1])});
+ sec.querySelectorAll("input").forEach(i=>i.disabled=true);
+ sec.querySelector("[data-check]").disabled=true;
+ const r=sec.querySelector(".result");r.className="result "+(ok?"ok":"no");
+ r.textContent=ok?"Correct. Read why each option is or isn't right below.":(q.multi?"Not quite: the green options are the full set.":"Not quite: the green option is the answer.");
+}
+function update(){const done=[...document.querySelectorAll(".q.done")],ok=done.filter(s=>s.dataset.ok==="1").length;
+ $("#score").textContent=`${done.length} of ${Q.length} answered · ${ok} correct`;$("#prog").style.width=(done.length/Q.length*100)+"%";
+ const end=$("#end");if(done.length===Q.length){end.hidden=false;const pct=Math.round(ok/Q.length*100);
+  const miss=[...new Set(done.filter(s=>s.dataset.ok!=="1").map(s=>s.dataset.t))];
+  end.innerHTML=`<h2>${ok} of ${Q.length} (${pct}%)</h2><p>${pct>=85?"Strong: you can apply these ideas to new situations.":pct>=60?"Good foundation. Revisit the topics below, then try again.":"Worth another pass through the explainer, then come back."}</p>${miss.length?`<p><b>Topics to revisit:</b> ${miss.map(esc).join(", ")}</p>`:""}<div class="actions"><button onclick="document.getElementById('reset').click()">Try again</button></div>`}else end.hidden=true}
+$("#reset").onclick=()=>{st={};save();render();window.scrollTo(0,0)};
+/* topic filter */
+const topics=["All",...new Set(Q.map(q=>q.t))];
+$("#topics").innerHTML=topics.map((t,i)=>`<button data-t="${esc(t)}" aria-pressed="${i===0}">${esc(t)}</button>`).join("");
+$("#topics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#topics button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ document.querySelectorAll(".q").forEach(s=>s.classList.toggle("hide",b.dataset.t!=="All"&&s.dataset.t!==b.dataset.t))});
+render();
+</script>
+</body>
+</html>
