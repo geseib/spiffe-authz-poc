@@ -304,7 +304,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <p>Most access today is coarse and standing: "this team can write to that database, forever". The goal here is <b>fine-grained and task-scoped</b>: only callers who are entitled, and only for the thing they have been asked to do right now.</p>
 <p>That matters most for callers who aren't people. <b>Machines</b> run system-defined jobs, like a nightly reconciliation. <b>AI agents</b> sometimes run system-defined tasks too, and sometimes take an impromptu task from a person, alone or as a team of agents passing work along.</p>
 <p>Every decision, for every caller, is one sentence with four parts: <b>principal</b> (who), <b>action</b> (what), <b>resource</b> (on what) and <b>context</b> (under what circumstances: where it runs, which task, for whom, when). Pick a case to see the sentence filled in.</p>
-<aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>Least privilege</b> dates from Saltzer and Schroeder's 1975 paper on protecting information. Task-scoped access is the same idea, finally practical.</p><p><b>The confused deputy</b> (Norm Hardy, 1988): a program with real power tricked into using it for someone who shouldn't have it. An agent acting for a person is the textbook case, which is why it carries both names and a task scope.</p></aside>
+<aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>Least privilege</b> dates from Saltzer and Schroeder's 1975 paper on protecting information. Task-scoped access is the same idea, finally practical.</p><p><b>The confused deputy</b> (Norm Hardy, 1988): a program with real power tricked into using it for someone who shouldn't have it. An AI agent with broad access of its own, serving many people, is the modern case: a user or a prompt injection can steer that access. Carrying the person's name lets policy cap the agent at what that person may do, for this task.</p></aside>
 <details class="deep"><summary>Is my location part of the principal?</summary>
 <ul><li>No. Keep the principal to who you are: stable facts that travel with you (a SPIFFE ID, a user, a role, a desk). Where you are right now is <b>context</b>: an attribute of this request.</li>
 <li>Why it matters: if the region were part of the name, the same agent moving from us-east-1 to us-west-2 would become a different principal, and every policy that names it would break.</li>
@@ -1344,7 +1344,7 @@ $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0]
 <div class="dk-stat"><div class="k"><svg class="ic" aria-hidden="true"><use href="#ic-token"/></svg>Task: pay ACME (authorization details)</div><div class="v">1 payment ≤ 60,000</div></div>
 <div class="dk-stat"><div class="k"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg>Expires</div><div class="v">in 5 minutes</div></div>
 </div>
-<p class="dk-small">Never "the agent becomes Alice": that is the confused-deputy trap.</p>
+<p class="dk-small">Never "the agent becomes Alice": that hides who acted and hands it all her rights.</p>
 </section>
 
 <section class="dk-slide" data-c="#0a5cff" data-title="Workload identity">
