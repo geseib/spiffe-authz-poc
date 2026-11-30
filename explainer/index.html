@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Identity and entitlements for the age of AI agents</title>
+<title>Identity and entitlements for the age of AI agents (v2)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -90,6 +90,24 @@ details.deep li{margin-bottom:6px}
 @media print{.gl-fab,.tip,.gl-drawer{display:none}}
 .vbar{margin:10px 0 0;font-size:14.5px;background:var(--panel);display:inline-block;padding:6px 12px;border-radius:999px}
 .vbar a{font-weight:700}
+.wire{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.wcol{background:var(--bg);border:1.5px solid var(--edge);border-radius:10px;padding:10px 12px}
+.wh{font-weight:700;font-size:14.5px}
+.wcol .json{margin-top:6px;font-size:12.5px}
+.wout{display:none;margin-top:8px;font-size:14.5px;border-radius:8px;padding:8px 10px}
+.wout.show{display:block;animation:wfade .3s ease}
+@keyframes wfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.wout[data-w=bad]{background:var(--rt,#fde8e7);color:var(--ink)}.wout[data-w=good]{background:var(--gt,#e3f6ec);color:var(--ink)}
+.tokdiff mark{background:color-mix(in srgb,var(--a) 28%,transparent);color:inherit;border-radius:3px}
+details.more>summary{cursor:pointer;font-weight:700;margin-top:14px}
+details.src>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:start}
+details.src>summary h4{grid-column:1}details.src>summary .n{grid-column:1;grid-row:2}details.src>summary::after{grid-column:2;grid-row:1}
+details.src>summary::-webkit-details-marker{display:none}
+details.src>summary::after{content:"+";font-weight:800;margin-left:auto}details.src[open]>summary::after{content:"–"}
+details.src .n{font-size:13px;color:var(--soft)}
+.worked{background:var(--panel);border-radius:10px;padding:12px 14px;margin:14px 0}
+.worked .lbl{font-size:12.5px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+.worked ul{margin:6px 0;padding-left:20px}.worked p{margin:6px 0}
 .trap{border-left:4px solid var(--a);background:var(--panel);border-radius:0 10px 10px 0;padding:10px 14px;margin:12px 0;font-size:15.5px}
 .analogy .lbl{display:block;font-size:13px;color:var(--soft);font-weight:600}
 .recall{font-size:15px;color:var(--soft);border-top:1px dashed var(--edge);padding-top:10px;margin-top:16px}
@@ -272,14 +290,14 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </style>
 </head>
 <body>
-<script src="./site.js" data-page="read-v1"></script>
+<script src="./site.js" data-page="read-v2"></script>
 
 <header class="band top"><div class="wrap">
 <h1>Identity and entitlements for the age of AI agents</h1>
 <p class="lede">The goal: give people, machines and AI agents only the permission they are entitled to, and only for the task in front of them. Follow one AI agent's request through a working proof of concept (POC), one stop at a time. Plain-English explanations come first; the fold-outs are for identity engineers.</p>
 <div class="ways" aria-label="Ways to learn">
-<div class="wv"><div class="wt"><b>Read the explainer</b><span>You're reading version 1. Both cover the same ideas; switch any time.</span></div>
-<div class="opts2" role="group" aria-label="Version"><a href="./index.html" aria-current="page"><b>Version 1</b><span>the original structure</span></a><a href="./v2.html"><b>Version 2</b><span>lighter chapters, more hands-on</span></a></div></div>
+<div class="wv"><div class="wt"><b>Read the explainer</b><span>You're reading version 2. Both cover the same ideas; switch any time.</span></div>
+<div class="opts2" role="group" aria-label="Version"><a href="./v1.html"><b>Version 1</b><span>the original structure</span></a><a href="./index.html" aria-current="page"><b>Version 2</b><span>lighter chapters, more hands-on</span></a></div></div>
 <div class="wcards">
 <a class="wc" href="#present" data-present style="--c:var(--k)"><svg width="28" height="28" viewBox="0 0 28 28" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="22" height="14" rx="2"/><path d="M14 19v4M9 23h10" stroke-linecap="round"/></svg><b>Present as slides</b><p>24 slides for a room. The animated walkthrough is slide 17.</p><small>24 slides · full screen</small></a>
 <a class="wc" href="./workflow.html" style="--c:var(--g)"><svg width="28" height="28" viewBox="0 0 28 28" stroke-width="2" aria-hidden="true"><circle cx="6" cy="14" r="3"/><circle cx="22" cy="14" r="3"/><path d="M9 14h10" stroke-dasharray="2 3"/></svg><b>Watch one request</b><p>An agent in AWS writes to a database in GCP, one step at a time.</p><small>36 steps · adjustable speed</small></a>
@@ -304,13 +322,8 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <p>Most access today is coarse and standing: "this team can write to that database, forever". The goal here is <b>fine-grained and task-scoped</b>: only callers who are entitled, and only for the thing they have been asked to do right now.</p>
 <p>That matters most for callers who aren't people. <b>Machines</b> run system-defined jobs, like a nightly reconciliation. <b>AI agents</b> sometimes run system-defined tasks too, and sometimes take an impromptu task from a person, alone or as a team of agents passing work along.</p>
 <p>Every decision, for every caller, is one sentence with four parts: <b>principal</b> (who), <b>action</b> (what), <b>resource</b> (on what) and <b>context</b> (under what circumstances: where it runs, which task, for whom, when). Pick a case to see the sentence filled in.</p>
-<aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>Least privilege</b> dates from Saltzer and Schroeder's 1975 paper on protecting information. Task-scoped access is the same idea, finally practical.</p><p><b>The confused deputy</b> (Norm Hardy, 1988): a program with real power tricked into using it for someone who shouldn't have it. An AI agent with broad access of its own, serving many people, is the modern case: a user or a prompt injection can steer that access. Carrying the person's name lets policy cap the agent at what that person may do, for this task.</p></aside>
-<details class="deep"><summary>Is my location part of the principal?</summary>
-<ul><li>No. Keep the principal to who you are: stable facts that travel with you (a SPIFFE ID, a user, a role, a desk). Where you are right now is <b>context</b>: an attribute of this request.</li>
-<li>Why it matters: if the region were part of the name, the same agent moving from us-east-1 to us-west-2 would become a different principal, and every policy that names it would break.</li>
-<li>Location can still be <b>proven</b>, not just claimed: SPIRE learns the account, region and instance during node attestation and can expose them, through the ID path or a custom claim. Policies should read it as a condition (<code>context.region == "us-east-1"</code>), not as part of the name.</li>
-<li>The task works the same way: an agent's task (its id, scope and the person or system that issued it) arrives as signed context, for example as the scope of a token-exchange token, and changes with each task.</li></ul>
-</details>
+<aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>Least privilege</b> dates from Saltzer and Schroeder's 1975 paper on protecting information. Task-scoped access is the same idea, finally practical.</p></aside>
+
 <p class="recall">This walkthrough covers principal, action and resource in full, plus two pieces of context: who the agent acts for, and what it already did. Environment and task scoping are where this goes next.</p>
 </div>
 <div class="fig" data-predict="Allow|Deny|Allowed or denied?">
@@ -353,7 +366,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <section class="band ch" id="credentials" style="--c:var(--k)"><div class="wrap grid">
 <div>
 <div class="chhead"><span class="dot"></span>Foundations</div>
-<h2>The credentials you have heard of, side by side</h2>
+<h2>The credentials you have heard of, and what a thief can do with each</h2>
 <div class="cb" data-belief="b1" style="--c:var(--k)"></div>
 <p>Every credential proves a name. Compare them with three questions:</p>
 <p><b>What travels over the wire?</b> The secret itself, or a proof made from it.<br><b>Can the secret be copied?</b> A string in memory or a file, or locked in hardware.<br><b>How long does it live, and what can it reach?</b></p>
@@ -367,10 +380,22 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </details>
 </div>
 <div class="fig">
-<div class="scroll"><table class="ctab"><thead><tr><th>Credential</th><th>Over the wire</th><th>Copyable?</th><th>Lifetime</th><th>Bearer?</th></tr></thead><tbody id="credCards"></tbody></table></div>
-<h3>What a thief can do with a copy</h3>
+<h3 style="margin-top:0">What a thief sees on the wire</h3>
+<div class="wire">
+<div class="wcol"><div class="wh">Bearer token</div><pre class="json">GET /balance
+Authorization: Bearer eyJhbGciOiJF…</pre><div class="wout" data-w="bad">Replayed from the thief's laptop: <b>works</b> until the token expires.</div></div>
+<div class="wcol"><div class="wh">Proof of possession</div><pre class="json">GET /balance
+Authorization: DPoP eyJhbGciOiJF…
+DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" data-w="good">Replayed: <b>refused</b>. That signature fits one request, once, and a new one needs a private key that never left the agent.</div></div>
+</div>
+<div class="btns"><button class="btn" id="wireGo" aria-pressed="false">Replay both copies</button></div>
+<p class="figcap">Same token format, different rule for using it. Mutual TLS gets the same effect by binding the token to a client certificate.</p>
+<h3>What a thief can do with a copy of each credential</h3>
 <div class="btns" id="stealBtns"></div>
 <p id="stealOut" class="figcap" style="margin-top:4px">Pick one.</p>
+<details class="more"><summary>Compare every credential side by side</summary>
+<div class="scroll"><table class="ctab"><thead><tr><th>Credential</th><th>Over the wire</th><th>Copyable?</th><th>Lifetime</th><th>Bearer?</th></tr></thead><tbody id="credCards"></tbody></table></div>
+</details>
 </div>
 </div></section>
 
@@ -412,7 +437,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <p>That is why an AI agent is an OAuth problem. The agent is not Alice, and it must never be able to pretend to be her. It needs a token that says "agent X, acting for Alice, allowed to do Y, for 5 minutes".</p>
 <p><b>Token exchange</b> is how such tokens get made, and you'll see it everywhere: hand over a credential you have, get back a narrower, shorter-lived one for a different audience. AWS STS, GCP Workload Identity Federation and Azure federated credentials are all token exchanges. The service doing the exchange is where task scope gets stamped into the token, so it is a decision point in its own right.</p>
 <div class="analogy"><span class="lbl">Everyday version</span>A valet key starts the car but cannot open the boot or the glovebox. OAuth hands out valet keys. OIDC adds a name badge saying who handed the key over.</div>
-<aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>PKCE</b> is pronounced &quot;pixy&quot;: the add-on that makes the code flow safe for apps that can't keep a secret.</p><p><b>Kerberos</b> is named after Cerberus, the three-headed dog guarding the underworld: client, server and key distribution centre. It was doing token exchange decades before OAuth.</p><p><b>SAML</b> is pronounced &quot;sam-ul&quot;: OIDC's older, XML-based cousin, still behind much enterprise single sign-on.</p></aside>
+<aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>PKCE</b> is pronounced &quot;pixy&quot;: the add-on that makes the code flow safe for apps that can't keep a secret.</p><p><b>Kerberos</b> is named after Cerberus, the three-headed dog guarding the underworld: client, server and key distribution centre. It was doing token exchange decades before OAuth.</p><p><b>SAML</b> is pronounced &quot;sam-ul&quot;: OIDC's older, XML-based cousin, still behind much enterprise single sign-on.</p><p><b>The confused deputy</b> (Norm Hardy, 1988): a program with real power tricked into using it for someone who shouldn't have it. An AI agent with broad access of its own, serving many people, is the modern case: a user or a prompt injection can steer that access. Carrying the person's name lets policy cap the agent at what that person may do, for this task.</p></aside>
 <details class="deep"><summary>For identity engineers</summary>
 <ul><li>Human login: authorization code flow with PKCE. The ID token is for the app; the access token is for APIs. Never send an ID token to an API.</li>
 <li>Agent delegation: OAuth 2.0 Token Exchange (RFC 8693). The agent presents its own credential (here, its SVID) plus Alice's token, and gets a new token with <code>sub</code> = alice and an <code>act</code> claim naming the agent. The subject token is Alice's access token and the actor token is a JWT-SVID (an X.509-SVID isn't a token), each with its <code>*_token_type</code>. Each hop in an agent chain repeats this, so the chain stays attributable (nested <code>act</code> claims are for audit; only the outermost actor counts for access control).</li>
@@ -434,6 +459,27 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <div class="arrow">returns</div>
 <div class="node hl"><b>AWS credentials</b><span>one role, 1 hour, no stored keys</span></div>
 </div>
+<h3>Before and after: what the exchange changes</h3>
+<div class="wire">
+<div class="wcol"><div class="wh">Alice's access token</div><pre class="json tokdiff">{
+  "iss": "https://idp.bank.example",
+  "sub": "alice",
+<mark>  "aud": "payments-agent-app",</mark>
+<mark>  "scope": "payments",</mark>
+<mark>  "exp": now + 60 min</mark>
+}</pre></div>
+<div class="wcol"><div class="wh">Token the agent may use</div><pre class="json tokdiff">{
+<mark>  "iss": "https://sts.bank.example",</mark>
+  "sub": "alice",
+<mark>  "act": { "sub": "spiffe://…/payments-agent" },</mark>
+<mark>  "aud": "payments-gateway",</mark>
+<mark>  "authorization_details": [{ "type": "payment",
+     "creditor": "ACME", "max": 60000 }],</mark>
+<mark>  "exp": now + 5 min,</mark>
+<mark>  "cnf": { "x5t#S256": "…" }</mark>
+}</pre></div>
+</div>
+<p class="figcap">Highlighted lines changed. Still Alice, but now it names the agent, is good for one service, one task and five minutes, and only works with the agent's key.</p>
 <p class="figcap">Each hop is narrower than the last, and none is long-lived. Note the AWS session (1 hour here; 15 minutes is the minimum) outlives the SVID that earned it. The agent flow above follows the same pattern: Alice's token plus the agent's SVID go in, a task-scoped token comes out.</p>
 </div>
 </div></section>
@@ -456,6 +502,12 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <li>The Workload API streams updates, so apps get rotations pushed to them; no polling, no restarts.</li>
 <li>WIMSE drafts: the Workload Identity Token (WIT) binds a public key to a workload identifier through a <code>cnf</code> claim and must not be used as a bearer token; the Workload Proof Token (WPT) is a short-lived JWT, signed with that key, sent with each HTTP request and bound to its audience and the WIT. SPIFFE already profiles the WIT as a WIT-SVID (incubating). The drafts are still moving, so treat them as direction, not a dependency.</li>
 <li>When only a bearer JWT is possible: keep lifetimes to minutes, pin <code>aud</code> to one service, and terminate it at a front door you control, which then speaks mTLS onward.</li></ul>
+</details>
+<details class="deep"><summary>Now that machines are proven: is my location part of the principal?</summary>
+<ul><li>No. Keep the principal to who you are: stable facts that travel with you (a SPIFFE ID, a user, a role, a desk). Where you are right now is <b>context</b>: an attribute of this request.</li>
+<li>Why it matters: if the region were part of the name, the same agent moving from us-east-1 to us-west-2 would become a different principal, and every policy that names it would break.</li>
+<li>Location can still be <b>proven</b>, not just claimed: SPIRE learns the account, region and instance during node attestation and can expose them, through the ID path or a custom claim. Policies should read it as a condition (<code>context.region == "us-east-1"</code>), not as part of the name.</li>
+<li>The task works the same way: an agent's task (its id, scope and the person or system that issued it) arrives as signed context, for example as the scope of a token-exchange token, and changes with each task.</li></ul>
 </details>
 </div>
 <div class="fig" style="--c:var(--b)">
@@ -533,7 +585,8 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <p>Now we know who is asking. Cedar answers whether they may. It has three habits worth memorising:</p>
 <p><b>Default deny.</b> If no rule permits it, the answer is no.<br><b>Forbid wins.</b> One matching forbid beats any number of permits.<br><b>Order doesn't matter.</b> Rules are not a firewall list; there is no "first match".</p>
 <p class="trap"><b>One trap:</b> a rule that errors (say, a missing attribute) is skipped. A skipped forbid fails open, so put must-have conditions in the permit, validate entities against the schema, and deny on any evaluation error.</p>
-<p>Change the inputs and watch which rule lights up.</p>
+<p>Try the three cases, then shuffle the rules. Change the inputs and watch which rule lights up.</p>
+<p class="trap" style="border-left-color:var(--b)"><b>Not a firewall:</b> firewall rules are read top to bottom and the first match wins. Cedar reads them all. Shuffle the list: the answer never changes.</p>
 <aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>Cedar and Dogwood</b> are both trees; AWS kept the theme when it extended Cedar.</p><p><b>Zanzibar</b> is Google's 2019 paper on its global authorization system. SpiceDB and OpenFGA are called Zanzibar-style.</p></aside>
 <details class="deep"><summary>For identity engineers</summary>
 <ul><li>The PDP is embedded (cedarpy) in the web app and gateway: no network hop per decision.</li>
@@ -548,7 +601,9 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <div><label for="cA">Wants to</label><select id="cA"></select></div>
 <div><label for="cR">On account</label><select id="cR"></select></div>
 </div>
+<div class="btns" id="cPre" style="margin:2px 0 10px"><button class="btn ghost" data-pre="dana|ApprovePayment|ACC-100">Dana approves Alice's payment</button><button class="btn ghost" data-pre="carol|ApprovePayment|ACC-300">Carol approves her own account</button><button class="btn ghost" data-pre="alice|ApprovePayment|ACC-100">Alice tries to approve</button></div>
 <div id="rules"></div>
+<div class="btns" style="margin:6px 0 0"><button class="btn ghost" id="cShuffle">Shuffle the rules</button></div>
 <p class="figcap" style="margin-top:-4px">Rules shown in simplified Cedar for readability.</p>
 <div class="verdict" id="cedarVerdict"></div>
 <p class="figcap" id="cedarWhy"></p>
@@ -620,7 +675,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <!-- 11 -->
 <section class="band ch" id="realtime"><div class="wrap">
 <div class="chhead"><span class="dot" style="--c:var(--k)"></span>Scaling up</div>
-<h2>Real-time data for every decision, without waiting on the network</h2>
+<h2>Where facts come from: real-time data without waiting on the network</h2>
 <div class="cb" data-belief="b5" style="--c:var(--k)"></div>
 <div class="grid">
 <div>
@@ -645,7 +700,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </div>
 
 <h3 style="margin-top:34px">The systems worth listening to</h3>
-<p>Tags show how each fact should arrive: <span class="mode m1">carry</span> <span class="mode m2">push</span> <span class="mode m3">record</span> <span class="mode m4">pull</span></p>
+<p>Open a group to see its systems. Tags show how each fact should arrive: <span class="mode m1">carry</span> <span class="mode m2">push</span> <span class="mode m3">record</span> <span class="mode m4">pull</span></p>
 <div class="srcs" id="srcs"></div>
 
 <div class="grid" style="margin-top:34px">
@@ -669,11 +724,24 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </div>
 </div>
 
-<div class="grid" style="margin-top:34px">
+
+</div></section>
+
+<!-- staleness (v2) -->
+<section class="band ch" id="staleness"><div class="wrap">
+<div class="chhead"><span class="dot" style="--c:var(--k)"></span>Scaling up</div>
+<h2>When facts are late: lag, congestion and lost connections</h2>
+<div class="grid">
 <div>
-<h3 style="margin-top:0">Lag, congestion and lost connections</h3>
 <p>A local copy is fast, but it can fall behind. The fix is to make staleness <b>visible and governed</b>: every fact carries its version and age, and every action declares how stale its facts may be.</p>
-<p>Drag the lag slider. Each action has its own <b>staleness budget</b> and its own fallback when the budget is blown. Cut the link to see what still works.</p>
+<div class="worked"><span class="lbl">Worked example</span>
+<p>The local copy is <b>45 seconds</b> behind. Three requests arrive:</p>
+<ul><li>The agent sends a payment. Budget 30 s. The facts are too old: <b>deny</b> until the copy catches up.</li>
+<li>Dana approves a payment. Budget 1 minute. Fresh enough: <b>decide normally</b>.</li>
+<li>Bob views a balance. Budget 15 minutes: <b>decide normally</b>.</li></ul>
+<p>Same copy, same moment, three answers, because each action carries its own budget.</p></div>
+<p>Now drag the lag slider and watch each budget trip. Cut the link to see what still works.</p>
+
 </div>
 <div class="fig">
 <label for="lag">How far behind is the local copy? <span id="lagTxt" class="mono"></span></label>
@@ -684,6 +752,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </div>
 
 <div class="patterns" id="patterns"></div>
+<details class="more" style="margin-top:12px"><summary>Three more patterns</summary><div class="patterns" id="patterns2" style="margin-top:10px"></div></details>
 </div></section>
 
 <!-- bridge -->
@@ -752,7 +821,7 @@ jShow();
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches){const jt=setInterval(()=>{if(!jAuto){clearInterval(jt);return;}jI=(jI+1)%stops.length;jShow();},3800);}
 
 /* ---------- nav ---------- */
-const chapters=[["goal","The goal","var(--k)"],["basics","Authn and authz","var(--k)"],["credentials","Credentials","var(--k)"],["inside-jwt","Inside a JWT","var(--k)"],["oauth","OAuth","var(--k)"],["identity","Identity","var(--b)"],["federation","Federation","var(--b)"],["mtls","Mutual TLS","var(--g)"],["cedar","Cedar","var(--a)"],["dogwood","Dogwood","var(--r)"],["stack","Layers","var(--k)"],["resilience","Failures","var(--k)"],["realtime","Real-time data","var(--k)"],["bridge","Old and new","var(--k)"],["recap","Recap","var(--k)"]];
+const chapters=[["goal","The goal","var(--k)"],["basics","Authn and authz","var(--k)"],["credentials","Credentials","var(--k)"],["inside-jwt","Inside a JWT","var(--k)"],["oauth","OAuth","var(--k)"],["identity","Identity","var(--b)"],["federation","Federation","var(--b)"],["mtls","Mutual TLS","var(--g)"],["cedar","Cedar","var(--a)"],["dogwood","Dogwood","var(--r)"],["stack","Layers","var(--k)"],["resilience","Failures","var(--k)"],["realtime","Where facts come from","var(--k)"],["staleness","Late facts","var(--k)"],["bridge","Old and new","var(--k)"],["recap","Recap","var(--k)"]];
 $("#nav").innerHTML=chapters.map(c=>`<a href="#${c[0]}"><span class="dot" style="--c:${c[2]}"></span>${esc(c[1])}</a>`).join("");
 
 /* ---------- goal: the four-part sentence ---------- */
@@ -883,7 +952,9 @@ const evalC=()=>{const pv=$("#cP").value,a=$("#cA").value,rk=$("#cR").value,r=ac
  $("#cedarVerdict").className="verdict "+(ok?"ok":"no");$("#cedarVerdict").textContent=ok?"Allow":"Deny";
  $("#cedarWhy").textContent=forbids.length?(permits.length?`A permit matched, but forbid ${forbids[0].id} also matched, and forbid wins.`:`No permit matched, and forbid ${forbids[0].id} matched too. Either alone means deny.`):permits.length?`Permitted by ${permits.map(x=>x.id).join(", ")}; no forbid matched.`:"No rule permits this, so the default answer is no.";
  if(p.agent&&a==="SendPayment"&&ok)$("#cedarWhy").textContent+=" Dogwood still has to agree (next chapter).";};
-$("#cP").onchange=()=>{setActs();evalC();};$("#cA").onchange=evalC;$("#cR").onchange=evalC;
+$("#cP").onchange=()=>{setActs();evalC();};
+$("#cPre").addEventListener("click",e=>{const b=e.target.closest("[data-pre]");if(!b)return;const [p,a,r]=b.dataset.pre.split("|");$("#cP").value=p;setActs();$("#cA").value=a;$("#cR").value=r;evalC();});
+$("#cShuffle").onclick=()=>{const box=$("#rules");const kids=[...box.children];for(let i=kids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[kids[i],kids[j]]=[kids[j],kids[i]]}kids.forEach(k=>box.appendChild(k));const was=$("#cedarVerdict").textContent;evalC();const w=$("#cedarWhy");if(!/Order changed/.test(w.textContent))w.textContent+=" Order changed; the verdict is still "+was+".";};$("#cA").onchange=evalC;$("#cR").onchange=evalC;
 $("#cP").value="dana";setActs();$("#cA").value="ApprovePayment";$("#cR").value="ACC-100";evalC();
 
 /* ---------- dogwood ---------- */
@@ -930,13 +1001,15 @@ const showS=()=>{$("#scTabs").innerHTML=sc.map(s=>`<button role="tab" data-s="${
 $("#scTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sK=b.dataset.s;showS();}});
 showS();
 
+/* ---------- v2: wire view ---------- */
+$("#wireGo").onclick=()=>{const on=$("#wireGo").getAttribute("aria-pressed")!=="true";$("#wireGo").setAttribute("aria-pressed",on);$("#wireGo").textContent=on?"Hide the results":"Replay both copies";document.querySelectorAll(".wout").forEach(x=>x.classList.toggle("show",on));};
 /* ---------- sources ---------- */
 const S=[["var(--b)","Identity and sessions",[["IdP sessions: sign-in time, MFA, step-up","carry"],["SPIRE: workload and agent attestation","carry"],["Agent registry: owner, purpose, approved tools, model version","push"],["Privileged access sessions (PAM)","push"]]],
  ["var(--g)","People and entitlements",[["HR: employed, on leave, mover/leaver, manager","push"],["Entitlement/IGA system: grants, SoD rules","push"],["Just-in-time approvals and access requests","push"],["Relationship graph: team, ownership, delegation","push"]]],
  ["var(--a)","The resource",[["Data catalog: classification, residency","push"],["CMDB / architecture models: system owner, flows","push"],["Cloud inventory and tags (AWS, GCP, Azure)","push"]]],
  ["var(--r)","Risk signals",[["Device posture (MDM, EDR)","push"],["Session revoked, credential changed (CAEP/SSF)","push"],["Behaviour risk score (UEBA/SIEM)","push"],["This caller's recent actions and velocity","record"]]],
  ["var(--k)","Business context",[["Information barriers and restricted lists","push"],["Limit utilisation right now","pull"],["Sanctions screening for a new payee","pull"],["Market hours, change windows, freezes","push"]]]];
-$("#srcs").innerHTML=S.map(g=>`<div class="src" style="--c:${g[0]}"><h4>${esc(g[1])}</h4><ul>${g[2].map(i=>`<li>${esc(i[0])}<span class="mode ${({carry:"m1",push:"m2",record:"m3",pull:"m4"})[i[1]]}">${i[1]}</span></li>`).join("")}</ul></div>`).join("");
+$("#srcs").innerHTML=S.map(g=>`<details class="src" style="--c:${g[0]}"><summary><h4>${esc(g[1])}</h4><span class="n">${g[2].length} sources</span></summary><ul>${g[2].map(i=>`<li>${esc(i[0])}<span class="mode ${({carry:"m1",push:"m2",record:"m3",pull:"m4"})[i[1]]}">${i[1]}</span></li>`).join("")}</ul></details>`).join("");
 
 /* ---------- latency ---------- */
 const src6=[["HR status",15],["Entitlements",25],["Classification",20],["Device risk",40],["Limits",30],["Relationships",35]];
@@ -983,7 +1056,8 @@ const P=[["Revocations travel faster than grants","A late grant is an inconvenie
  ["Regional cells, nothing cross-region on the hot path","Each region or availability zone holds a full decision point and cache. A partition leaves a cell running on its last known data, with the staleness clock ticking and the budgets above applied."],
  ["Short lifetimes are the backstop","Even if every revocation message to decision points were lost, a 10-minute certificate and a 5-minute token bound the exposure, provided the issuers (SPIRE, the token service) got the revocation and refuse to renew. Revoke at the issuer first. Longer-lived credentials (1-hour AWS sessions, refresh tokens) need their own revocation path."],
  ["Prove it under failure","Inject lag, drop partitions and kill sources in test. Track decision latency, propagation delay and revocation delay as service levels, with targets agreed per action."]];
-$("#patterns").innerHTML=P.map(p=>`<div class="pat"><b>${esc(p[0])}</b><p>${esc(p[1])}</p></div>`).join("");
+const pat=p=>`<div class="pat"><b>${esc(p[0])}</b><p>${esc(p[1])}</p></div>`;const PV=[0,2,4];
+$("#patterns").innerHTML=PV.map(i=>pat(P[i])).join("");$("#patterns2").innerHTML=P.filter((p,i)=>!PV.includes(i)).map(pat).join("");
 
 /* ---------- bridge ---------- */
 const br=[

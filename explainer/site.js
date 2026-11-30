@@ -4,13 +4,25 @@
 (function () {
   var me = document.currentScript;
   var page = (me && me.dataset.page) || '';
+  /* Feature flags: ?flags=v1 (comma-separated) turns flags on in this browser; a bare ?flags clears them. */
+  var flags = [];
+  try { flags = JSON.parse(localStorage.getItem('site-flags') || '[]'); } catch (e) {}
+  var qf = new URLSearchParams(location.search).get('flags');
+  if (qf !== null) {
+    flags = qf.split(',').map(function (f) { return f.trim().toLowerCase(); }).filter(Boolean);
+    try { localStorage.setItem('site-flags', JSON.stringify(flags)); } catch (e) {}
+  }
+  var V1 = flags.indexOf('v1') >= 0;
+  if (V1) document.documentElement.setAttribute('data-flag-v1', '');
+  if (page === 'read-v1' && !V1) { location.replace('./index.html' + location.hash); return; }
   var KEY = 'site-version';
-  var ver = '1';
-  try { ver = localStorage.getItem(KEY) || '1'; } catch (e) {}
+  var ver = '2';
+  try { ver = localStorage.getItem(KEY) || '2'; } catch (e) {}
   if (page === 'read-v1') ver = '1';
   if (page === 'read-v2') ver = '2';
+  if (!V1) ver = '2';
   try { localStorage.setItem(KEY, ver); } catch (e) {}
-  var readHref = ver === '2' ? './v2.html' : './index.html';
+  var readHref = ver === '1' ? './v1.html' : './index.html';
   var onRead = page.indexOf('read') === 0;
 
   var css = `
@@ -25,9 +37,11 @@
 .sb-l:hover{background:var(--sb-panel)}
 .sb-l[aria-current=page]{font-weight:800}
 .sb-l[aria-current=page]::after{content:"";position:absolute;left:13px;right:13px;bottom:4px;height:3px;border-radius:2px;background:var(--c)}
+
+html:not([data-flag-v1]) .wv{display:none!important}
 .sb-read{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 0;border-radius:999px}
 .sb-read.on{background:color-mix(in srgb,var(--b,#0a5cff) 11%,transparent)}
-.sb-read .sb-l{padding-right:6px}
+html[data-flag-v1] .sb-read .sb-l{padding-right:6px}
 .sb-read.on .sb-l{color:var(--b,#0a5cff)}
 .sb-read.on .sb-l::after{display:none}
 .sb-ver{display:flex;background:var(--bg,#fff);border:1px solid var(--sb-edge);border-radius:999px;padding:2px}
@@ -70,8 +84,8 @@ body.big .sb{display:none}
   var cur = function (id) { return page === id ? ' aria-current="page"' : ''; };
   var verSwitch =
     '<span class="sb-ver" role="group" aria-label="Explainer version">' +
-    '<a href="./index.html"' + (ver === '1' ? ' aria-current="' + (page === 'read-v1' ? 'page' : 'true') + '"' : '') + ' aria-label="Version 1">v1</a>' +
-    '<a href="./v2.html"' + (ver === '2' ? ' aria-current="' + (page === 'read-v2' ? 'page' : 'true') + '"' : '') + ' aria-label="Version 2">v2</a></span>';
+    '<a href="./v1.html"' + (ver === '1' ? ' aria-current="' + (page === 'read-v1' ? 'page' : 'true') + '"' : '') + ' aria-label="Version 1">v1</a>' +
+    '<a href="./index.html"' + (ver === '2' ? ' aria-current="' + (page === 'read-v2' ? 'page' : 'true') + '"' : '') + ' aria-label="Version 2">v2</a></span>';
   var logo = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="6" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="20" cy="7" r="3.2" fill="#0a5cff"/><circle cx="20" cy="19" r="3.2" fill="#00a05a"/><path d="M10 12l7-4M10 14l7 4" stroke="currentColor" stroke-width="2"/></svg>';
 
   var html =
@@ -79,7 +93,7 @@ body.big .sb{display:none}
     '<a class="sb-brand" href="' + readHref + '">' + logo + '<span><b>Identity &amp; entitlements</b><small>for the age of AI agents</small></span></a>' +
     '<span class="sb-sp"></span>' +
     '<div class="sb-links">' +
-    '<span class="sb-read' + (onRead ? ' on' : '') + '"><a class="sb-l" href="' + readHref + '"' + (onRead ? ' aria-current="page"' : '') + ' style="--c:var(--b,#0a5cff)">Read</a>' + verSwitch + '</span>' +
+    '<span class="sb-read' + (onRead ? ' on' : '') + '"><a class="sb-l" href="' + readHref + '"' + (onRead ? ' aria-current="page"' : '') + ' style="--c:var(--b,#0a5cff)">Read</a>' + (V1 ? verSwitch : '') + '</span>' +
     '<a class="sb-l" href="' + deckHref + '"' + deckAttr + ' style="--c:var(--k,#111318)">Slides</a>' +
     pages.map(function (p) { return '<a class="sb-l" href="' + p[1] + '"' + cur(p[0]) + ' style="--c:' + p[3] + '">' + p[2] + '</a>'; }).join('') +
     '</div>' +
@@ -87,7 +101,8 @@ body.big .sb{display:none}
     '<button class="sb-menu" type="button" aria-expanded="false" aria-controls="sbSheet" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>' +
     '</div>' +
     '<div class="sb-sheet" id="sbSheet" hidden>' +
-    '<div class="sb-rd"><b>Read the explainer</b>' + verSwitch.replace('>v1<', '>Version 1<').replace('>v2<', '>Version 2<') + '</div>' +
+    (V1 ? '<div class="sb-rd"><b>Read the explainer</b>' + verSwitch.replace('>v1<', '>Version 1<').replace('>v2<', '>Version 2<') + '</div>'
+        : '<a class="sb-row" href="./index.html"' + (onRead ? ' aria-current="page"' : '') + ' style="--c:var(--b,#0a5cff)"><i></i>Read<span>' + (onRead ? 'you are here' : 'the explainer') + '</span></a>') +
     '<a class="sb-row" href="' + deckHref + '"' + deckAttr + ' style="--c:var(--k,#111318)"><i></i>Slides<span>24 slides</span></a>' +
     pages.map(function (p) { return '<a class="sb-row" href="' + p[1] + '"' + cur(p[0]) + ' style="--c:' + p[3] + '"><i></i>' + p[2] + '<span>' + (page === p[0] ? 'you are here' : p[4]) + '</span></a>'; }).join('') +
     '</div></nav>';

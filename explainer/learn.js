@@ -1,4 +1,4 @@
-/* Learning aids for the explainer (index.html and v2.html):
+/* Learning aids for the explainer (index.html and v1.html):
    1. Warm-up poll: commit to a belief before reading; chapters call back to it.
    2. Predict first: interactive figures hold their verdict until you predict, then give quick, specific feedback.
    Everything is kept in this browser only (localStorage). */
