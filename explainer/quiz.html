@@ -30,6 +30,11 @@ h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;letter-spacing:-.025em;marg
 .track{flex:1;min-width:120px;height:8px;background:var(--panel);border-radius:6px;overflow:hidden}
 .track i{display:block;height:100%;background:var(--g);width:0;transition:width .3s}
 .bar button{font:600 14px Figtree,sans-serif;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer}
+.rvb{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
+.rvb b{font-weight:800}
+.rvb a{font-weight:700}
+.bar a.rv{font:700 14px Figtree,sans-serif;border-radius:999px;padding:7px 13px;min-height:38px;box-sizing:border-box;display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);text-decoration:none}
+.q.hide2{display:none}
 .topics{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0}
 .topics button{font:600 13px Figtree,sans-serif;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
 .topics button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -72,10 +77,12 @@ footer{padding:20px 0 60px;color:var(--soft);font-size:14px}
 <p class="lede">New situations, same ideas. These questions don't ask what the page said; they ask what you'd decide in a scenario you haven't seen. Every option explains itself after you answer.</p>
 <p class="how">Pick an answer (some questions take more than one), then press <b>Check</b>. Each choice then shows why it is right, or what it actually describes if it isn't. Your progress stays in this browser.</p>
 <div class="topics" id="topics" role="group" aria-label="Filter by topic"></div>
+<div class="rvb" id="rvb" hidden></div>
 </div></header>
 <div class="bar"><div class="wrap">
 <span class="score" id="score">0 of 0 answered</span>
 <div class="track" aria-hidden="true"><i id="prog"></i></div>
+<a class="rv" id="rvBtn" href="./quiz.html?review" hidden></a>
 <button id="reset">Start over</button>
 </div></div>
 <main><div class="wrap" id="qs"></div>
@@ -222,7 +229,7 @@ function render(){
 <div class="learn">Review: <a href="${LINK(q.l[0])}">${esc(q.l[1])}</a></div></section>`}).join("");
  Q.forEach((q,qi)=>{const sec=$("#q"+qi),btn=sec.querySelector("[data-check]");
   sec.addEventListener("change",()=>{btn.disabled=!sec.querySelector("input:checked")});
-  btn.onclick=()=>{const picked=[...sec.querySelectorAll("input:checked")].map(i=>+i.value);grade(qi,picked);st[qi]=picked;save();update()};
+  btn.onclick=()=>{const picked=[...sec.querySelectorAll("input:checked")].map(i=>+i.value);const ok=grade(qi,picked);st[qi]=picked;save();schedule(qi,ok);update()};
   if(st[qi]){st[qi].forEach(v=>{const i=sec.querySelector(`input[value="${v}"]`);if(i)i.checked=true});grade(qi,st[qi])}
  });
  update();
@@ -236,19 +243,44 @@ function grade(qi,picked){const q=Q[qi],sec=$("#q"+qi);
  sec.querySelector("[data-check]").disabled=true;
  const r=sec.querySelector(".result");r.className="result "+(ok?"ok":"no");
  r.textContent=ok?"Correct. Read why each option is or isn't right below.":(q.multi?"Not quite: the green options are the full set.":"Not quite: the green option is the answer.");
+ return ok;
 }
 function update(){const done=[...document.querySelectorAll(".q.done")],ok=done.filter(s=>s.dataset.ok==="1").length;
  $("#score").textContent=`${done.length} of ${Q.length} answered · ${ok} correct`;$("#prog").style.width=(done.length/Q.length*100)+"%";
  const end=$("#end");if(done.length===Q.length){end.hidden=false;const pct=Math.round(ok/Q.length*100);
   const miss=[...new Set(done.filter(s=>s.dataset.ok!=="1").map(s=>s.dataset.t))];
   end.innerHTML=`<h2>${ok} of ${Q.length} (${pct}%)</h2><p>${pct>=85?"Strong: you can apply these ideas to new situations.":pct>=60?"Good foundation. Revisit the topics below, then try again.":"Worth another pass through the explainer, then come back."}</p>${miss.length?`<p><b>Topics to revisit:</b> ${miss.map(esc).join(", ")}</p>`:""}<div class="actions"><button onclick="document.getElementById('reset').click()">Try again</button></div>`}else end.hidden=true}
-$("#reset").onclick=()=>{st={};save();render();window.scrollTo(0,0)};
+$("#reset").onclick=()=>{st={};save();rv={};saveRv();if(REVIEW){location.href="./quiz.html";return}render();applyReview();window.scrollTo(0,0)};
 /* topic filter */
 const topics=["All",...new Set(Q.map(q=>q.t))];
 $("#topics").innerHTML=topics.map((t,i)=>`<button data-t="${esc(t)}" aria-pressed="${i===0}">${esc(t)}</button>`).join("");
 $("#topics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#topics button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll(".q").forEach(s=>s.classList.toggle("hide",b.dataset.t!=="All"&&s.dataset.t!==b.dataset.t))});
-render();
+/* spaced review: each answered question comes back later, sooner if you missed it */
+const RKEY="quiz-review-v1",DAY=864e5,GAPS=[1,3,7,16,35];
+let rv={};try{rv=JSON.parse(localStorage.getItem(RKEY)||"{}")}catch(e){}
+const saveRv=()=>{try{localStorage.setItem(RKEY,JSON.stringify(rv))}catch(e){}};
+const isRight=(qi,picked)=>{const right=Q[qi].o.map((o,i)=>o[1]?i:-1).filter(i=>i>=0);return picked.length===right.length&&picked.every(p=>right.includes(p))};
+function schedule(qi,ok){const prev=rv[qi]?rv[qi].box:0;const box=ok?Math.min(prev+1,GAPS.length-1):0;rv[qi]={box,due:Date.now()+GAPS[box]*DAY,ok:ok?1:0};saveRv();applyReview()}
+Object.keys(st).forEach(qi=>{if(!rv[qi]&&Q[qi]){const ok=isRight(+qi,st[qi]);rv[qi]={box:ok?1:0,due:Date.now()+GAPS[ok?1:0]*DAY,ok:ok?1:0}}});saveRv();
+const REVIEW=/[?&]review\b/.test(location.search);
+const dueList=()=>Object.keys(rv).filter(k=>rv[k].due<=Date.now()).map(Number).sort((a,b)=>rv[a].due-rv[b].due);
+const fmtDay=t=>new Date(t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+let reviewSet=[];
+if(REVIEW){reviewSet=dueList().slice(0,8);reviewSet.forEach(qi=>delete st[qi]);save()}
+function applyReview(){const due=dueList();const nb=$("#rvBtn"),bn=$("#rvb");
+ const next=Object.values(rv).map(x=>x.due).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];
+ if(!REVIEW){nb.hidden=!due.length;nb.textContent=`Review ${due.length} due`;
+  bn.hidden=!due.length;bn.innerHTML=due.length?`<span><b>${due.length} question${due.length>1?"s":""} due for review.</b> Answering again a few days later is what makes it stick.</span><a href="./quiz.html?review">Start review</a>`:"";return}
+ nb.hidden=true;$("#topics").hidden=true;
+ document.querySelectorAll(".q").forEach((s,qi)=>s.classList.toggle("hide2",!reviewSet.includes(qi)));
+ const left=reviewSet.filter(qi=>!document.querySelector("#q"+qi+".done")).length;
+ bn.hidden=false;
+ bn.innerHTML=!reviewSet.length?`<span><b>Nothing due right now.</b> ${next?"Next review: "+fmtDay(next)+".":"Answer some questions first; each one comes back later."}</span><a href="./quiz.html">All questions</a>`
+  :left?`<span><b>Review: ${reviewSet.length} question${reviewSet.length>1?"s":""} from earlier, mixed topics.</b> ${left} to go. Missed ones come back tomorrow; right ones in a few days, then a week.</span><a href="./quiz.html">All questions</a>`
+  :`<span><b>Review done.</b> ${next?"Next review: "+fmtDay(next)+".":""}</span><a href="./quiz.html">All questions</a>`;
+ if(reviewSet.length){const order=[...reviewSet];order.forEach(qi=>$("#qs").appendChild($("#q"+qi)))}}
+render();applyReview();
 </script>
 </body>
 </html>

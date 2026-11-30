@@ -294,6 +294,8 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 
 <nav class="navrow" id="nav" aria-label="Chapters"></nav>
 
+<section class="band" aria-label="Warm-up"><div class="wrap"><div class="wu" id="warmup"></div></div></section>
+
 <!-- 0 -->
 <section class="band ch" id="goal" style="--c:var(--k)"><div class="wrap grid">
 <div>
@@ -311,7 +313,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </details>
 <p class="recall">This walkthrough covers principal, action and resource in full, plus two pieces of context: who the agent acts for, and what it already did. Environment and task scoping are where this goes next.</p>
 </div>
-<div class="fig">
+<div class="fig" data-predict="Allow|Deny|Allowed or denied?">
 <div class="tabs" role="tablist" id="caseTabs"></div>
 <div class="sent" id="sent"></div>
 <div class="verdict" id="caseVerdict"></div>
@@ -352,6 +354,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <div>
 <div class="chhead"><span class="dot"></span>Foundations</div>
 <h2>The credentials you have heard of, side by side</h2>
+<div class="cb" data-belief="b1" style="--c:var(--k)"></div>
 <p>Every credential proves a name. Compare them with three questions:</p>
 <p><b>What travels over the wire?</b> The secret itself, or a proof made from it.<br><b>Can the secret be copied?</b> A string in memory or a file, or locked in hardware.<br><b>How long does it live, and what can it reach?</b></p>
 <div class="analogy"><span class="lbl">The idea that matters most</span>A <b>bearer</b> credential is like cash: whoever holds it can spend it. <b>Proof of possession</b> is like a card plus PIN: you show the card, and the PIN never leaves your head.</div>
@@ -404,6 +407,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <div>
 <div class="chhead"><span class="dot"></span>Foundations</div>
 <h2>OAuth is about delegation, not login</h2>
+<div class="cb" data-belief="b3" style="--c:var(--k)"></div>
 <p><b>OAuth</b> lets one party act for another with limited, short-lived permission. <b>OpenID Connect (OIDC)</b> is a thin layer on top that adds login: an <b>ID token</b> telling the app who signed in.</p>
 <p>That is why an AI agent is an OAuth problem. The agent is not Alice, and it must never be able to pretend to be her. It needs a token that says "agent X, acting for Alice, allowed to do Y, for 5 minutes".</p>
 <p><b>Token exchange</b> is how such tokens get made, and you'll see it everywhere: hand over a credential you have, get back a narrower, shorter-lived one for a different audience. AWS STS, GCP Workload Identity Federation and Azure federated credentials are all token exchanges. The service doing the exchange is where task scope gets stamped into the token, so it is a decision point in its own right.</p>
@@ -500,6 +504,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <div>
 <div class="chhead"><span class="dot"></span>Transport line</div>
 <h2>Both ends prove themselves before a single query runs</h2>
+<div class="cb" data-belief="b2" style="--c:var(--g)"></div>
 <p>In ordinary TLS only the server shows a certificate. In <b>mutual TLS</b> the client does too. The web app proves it is the web app; Postgres proves it is the real database. Then Postgres maps the proven name to a database role.</p>
 <p>There is no database password anywhere in this system. Try the callers below: the agent holds a perfectly valid identity and is still refused, because nothing maps it to a role. Agents must go through the gateway.</p>
 <aside class="lingo"><span class="lbl">Say it like a pro</span><p><b>X.509</b> comes from the X.500 directory standards of 1988. &quot;SSL certificate&quot; is a leftover name: SSL was replaced by TLS long ago.</p><p><b>mTLS</b> is also called two-way TLS.</p></aside>
@@ -511,7 +516,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <li>Rotation: spiffe-helper rewrites Postgres's cert files and sends it SIGHUP. The end-to-end test caught a bug here (the reload signal never arrived) before it could bite.</li></ul>
 </details>
 </div>
-<div class="fig" style="--c:var(--g)">
+<div class="fig" data-predict="Connected|Refused|Will Postgres let it in?" style="--c:var(--g)">
 <div class="btns" id="mtlsBtns"></div>
 <div class="lanes" id="lanes"></div>
 <div class="verdict" id="mtlsVerdict"></div>
@@ -524,6 +529,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <div>
 <div class="chhead"><span class="dot"></span>Policy line</div>
 <h2>Cedar turns "who" into "allowed", using rules anyone can read</h2>
+<div class="cb" data-belief="b4" style="--c:var(--a)"></div>
 <p>Now we know who is asking. Cedar answers whether they may. It has three habits worth memorising:</p>
 <p><b>Default deny.</b> If no rule permits it, the answer is no.<br><b>Forbid wins.</b> One matching forbid beats any number of permits.<br><b>Order doesn't matter.</b> Rules are not a firewall list; there is no "first match".</p>
 <p class="trap"><b>One trap:</b> a rule that errors (say, a missing attribute) is skipped. A skipped forbid fails open, so put must-have conditions in the permit, validate entities against the schema, and deny on any evaluation error.</p>
@@ -536,7 +542,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <li>Cedar can be analysed with an SMT solver: "can any non-owner ever approve?" becomes provable in CI. (Dogwood's temporal conditions aren't covered by those tools yet.)</li></ul>
 </details>
 </div>
-<div class="fig" style="--c:var(--a)">
+<div class="fig" data-predict="Allow|Deny|Your call?" style="--c:var(--a)">
 <div class="ctl">
 <div><label for="cP">Who</label><select id="cP"></select></div>
 <div><label for="cA">Wants to</label><select id="cA"></select></div>
@@ -564,7 +570,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <li>Cedar's analysis tools don't yet cover temporal conditions, so these two payment rules are tested by scenario (as <code>e2e.sh</code> does), not proved.</li></ul>
 </details>
 </div>
-<div class="fig" style="--c:var(--r)">
+<div class="fig" data-predict="Allow|Deny|What will the gateway say?" style="--c:var(--r)">
 <ul class="tl" id="tl"></ul>
 <div class="btns"><button class="btn ghost" id="dPrev">Back</button><button class="btn" id="dNext">Next event</button><button class="btn ghost" id="dReset">Restart</button></div>
 <div class="two">
@@ -615,6 +621,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <section class="band ch" id="realtime"><div class="wrap">
 <div class="chhead"><span class="dot" style="--c:var(--k)"></span>Scaling up</div>
 <h2>Real-time data for every decision, without waiting on the network</h2>
+<div class="cb" data-belief="b5" style="--c:var(--k)"></div>
 <div class="grid">
 <div>
 <p>The POC reads one fact live (the account row). A firm-wide decision needs facts from a dozen systems: is this person still employed, is this device healthy, is this data restricted, is this desk walled off from that one, how much of today's limit is used.</p>
@@ -1582,5 +1589,6 @@ addEventListener('hashchange', fromHash); fromHash();
 }
 </script>
 
+<script src="./learn.js"></script>
 </body>
 </html>

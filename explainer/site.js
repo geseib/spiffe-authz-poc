@@ -107,10 +107,15 @@ body.big .sb{display:none}
 
   // Quiz progress for any [data-quiz-progress] element (hub cards).
   var fill = function () {
-    var n = 0;
+    var n = 0, due = 0;
     try { n = Object.keys(JSON.parse(localStorage.getItem('quiz-state-v1') || '{}')).length; } catch (e) {}
+    try { var rv = JSON.parse(localStorage.getItem('quiz-review-v1') || '{}'); due = Object.keys(rv).filter(function (k) { return rv[k].due <= Date.now(); }).length; } catch (e) {}
     document.querySelectorAll('[data-quiz-progress]').forEach(function (el) {
-      el.textContent = n ? n + ' of 20 answered' : '20 questions';
+      if (due) {
+        el.textContent = due + ' due for review';
+        el.style.color = 'var(--no,#c4161c)';
+        var a = el.closest('a'); if (a) a.href = './quiz.html?review';
+      } else el.textContent = n ? n + ' of 20 answered' : '20 questions';
     });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
