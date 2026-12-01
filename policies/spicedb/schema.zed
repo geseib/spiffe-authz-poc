@@ -1,0 +1,26 @@
+// Relationships the bank keeps in SpiceDB, a Zanzibar-style relationship store.
+// Cedar still makes every decision; SpiceDB answers one question for it:
+// "has the account owner authorized this agent on this account, right now?"
+
+definition user {}
+
+// AI agents, keyed by their SPIFFE ID with "spiffe://" removed and dots
+// turned into underscores (SpiceDB object IDs can't contain dots), e.g.
+// aws_poc_internal/ns/bank/sa/payments-agent
+definition agent {}
+
+definition account {
+    // The person who owns the account.
+    relation owner: user
+
+    // Agents the owner has authorized to act on this account. This is a
+    // standing grant the owner can withdraw at any time; tokens already
+    // issued to the agent stop working the moment it's withdrawn.
+    relation delegate: agent
+
+    // May this agent act for the owner on this account?
+    permission agent_may_act = delegate
+
+    // May this person grant or withdraw agents on this account?
+    permission manage_agents = owner
+}

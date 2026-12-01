@@ -21,6 +21,12 @@ curl -fsSL -o "$tmp/helper.tgz" \
 echo "${SPIFFE_HELPER_SHA256}  $tmp/helper.tgz" | sha256sum -c -
 tar xzf "$tmp/helper.tgz" -C "$ROOT/bin" spiffe-helper
 
+echo "==> SpiceDB $SPICEDB_VERSION"
+curl -fsSL -o "$tmp/spicedb.tgz" \
+  "https://github.com/authzed/spicedb/releases/download/v${SPICEDB_VERSION}/spicedb_${SPICEDB_VERSION}_linux_amd64.tar.gz"
+echo "${SPICEDB_SHA256}  $tmp/spicedb.tgz" | sha256sum -c -
+tar xzf "$tmp/spicedb.tgz" -C "$ROOT/bin" spicedb
+
 echo "==> dogwood-pdp (Rust; first build takes a few minutes)"
 (cd "$ROOT/dogwood-pdp" && cargo build --release)
 cp "$ROOT/dogwood-pdp/target/release/dogwood-pdp" "$ROOT/bin/"

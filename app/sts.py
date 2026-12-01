@@ -28,6 +28,7 @@ from common.events import emit, short_id  # noqa: E402
 from common.jose import JwksCache, SigningKey, cert_thumbprint  # noqa: E402
 from common.mtls import JsonHandler, MtlsServer  # noqa: E402
 from common.receiver import SignalsReceiver  # noqa: E402
+from common.relations import SpiceDB, agent_id  # noqa: E402
 from common.spiffe_tls import SpiffeIdentity  # noqa: E402
 
 COMP = "sts"
@@ -48,6 +49,7 @@ DELEGATION = {
                                                 "types": {"account_read": {}}},
 }
 
+rels = SpiceDB()
 identity = SpiffeIdentity(os.environ["SPIFFE_AGENT_SOCKET"], os.environ["SVID_DIR"])
 key = SigningKey(f"spiffe://{TD}/ns/iam/sa/token-service")
 
@@ -148,6 +150,17 @@ class Handler(JsonHandler):
                 raise Refused("invalid_authorization_details", f"payment tasks need a creditor and max ≤ {limits['max']:,}")
             if not d.get("account"):
                 raise Refused("invalid_authorization_details", "task must name an account")
+
+        # 7. Standing authorization (SpiceDB, newest data): has each account's owner authorized this agent?
+        for acct in sorted({d["account"] for d in details}):
+            try:
+                r = rels.check(("account", acct), "agent_may_act", ("agent", agent_id(actor)), "fully_consistent")
+            except Exception as e:  # noqa: BLE001
+                raise Refused("temporarily_unavailable", f"relationship store unreachable ({type(e).__name__})") from None
+            if not r["allowed"]:
+                raise Refused("access_denied", f"the owner of {acct} has not authorized {short_id(actor)} (SpiceDB)")
+            emit(COMP, "exchange.relationship", f"SpiceDB: {short_id(actor)} is authorized on {acct} (newest data, {r['ms']} ms)",
+                 level="ok", lane="policy", trace=trace, account=acct, consistency="fully_consistent", checkedAt=r["checkedAt"])
 
         claims = {"sub": subj["sub"], "act": {"sub": actor}, "aud": audience, "sid": subj["sid"],
                   "client_id": rule["client"], "authorization_details": details,

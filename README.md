@@ -7,7 +7,8 @@ people, workloads and AI agents, across clouds, with every step visible.
 - **People sign in (OIDC).** A small identity provider runs the authorization code flow with mandatory PKCE (S256), password plus an MFA push, and issues ID tokens and RFC 9068 access tokens. The web app verifies ID tokens (signature, audience, nonce, state).
 - **Delegation (RFC 8693 token exchange).** For each task the agent trades the person's token plus its own JWT-SVID, over mTLS, for a 5-minute token that names the person (`sub`), the agent (`act`), the task (`authorization_details`) and is **bound to the agent's certificate** (RFC 8705 `cnf`).
 - **Real-time facts (CAEP / SSF).** The IdP (sessions) and an HR feed (leavers) send events to a signals hub, which pushes **signed SETs** over mTLS to the token service and the gateway, with a heartbeat. Revocations take a priority lane. Each action has a **staleness budget**: facts older than it are withheld, so the request fails closed.
-- **Enforcement (tool gateway).** Six gates per call: identity (mTLS) → token (signature, audience, expiry, `cnf` = this connection's certificate, `act` = caller) → task scope → facts and freshness → **Cedar** → **Dogwood** (history: approvals and hourly limits). Then Postgres, logged in with the gateway's own SVID and a narrow role.
+- **Relationships (SpiceDB).** A Zanzibar-style relationship store holds who owns each account and which AI agents each owner has authorized on it. The owner can withdraw an agent at any time from the web app; SpiceDB returns a **ZedToken** (Zanzibar's "zookie") for the change, which the web app saves on the account row. Every later check passes it back (`at_least_as_fresh`), so no check answers from data older than the withdrawal; payments and token issuance ask for `fully_consistent` data. A demo switch (`local/consistency.sh naive`) shows the stale answer you get without it.
+- **Enforcement (tool gateway).** Seven gates per call: identity (mTLS) → token (signature, audience, expiry, `cnf` = this connection's certificate, `act` = caller) → task scope → facts and freshness → **relationships (SpiceDB)** → **Cedar** → **Dogwood** (history: approvals and hourly limits). Then Postgres, logged in with the gateway's own SVID and a narrow role.
 - **Cross-cloud data.** Postgres in the "GCP" domain accepts only SPIRE-issued client certificates; its own server certificate rotates via spiffe-helper.
 - **Visible.** Every component writes structured events. A **live console** (map, gates, fact freshness, timeline grouped by trace, scenario buttons), a **story-mode script** and a **colour-coded log viewer** show each step as it happens.
 
@@ -17,7 +18,8 @@ flowchart LR
     IDP[Identity provider<br/>OIDC + PKCE + MFA]
     W[Web app<br/>Cedar]
     STS[Token service<br/>RFC 8693]
-    G[Tool gateway<br/>6 gates: Cedar + Dogwood]
+    G[Tool gateway<br/>7 gates: SpiceDB + Cedar + Dogwood]
+    Z[(SpiceDB<br/>relationships)]
     A[Payments agent]
     R[Research agent]
     S[Signals hub<br/>CAEP / SSF]
@@ -37,6 +39,9 @@ flowchart LR
   S -- signed SETs + heartbeat --> STS & G
   G -- mTLS SVID --> P
   W -- mTLS SVID --> P
+  W -- withdraw / restore agent, gets ZedToken --> Z
+  G -- check, at least as fresh as ZedToken --> Z
+  STS -- check, fully consistent --> Z
   SA <-. federation .-> SG
 ```
 
@@ -47,7 +52,7 @@ user, so the SPIRE `unix` workload attestor can tell them apart.
 
 ```bash
 sudo local/install.sh     # SPIRE, spiffe-helper (sha256-pinned), builds dogwood-pdp, Python libs
-sudo local/up.sh          # SPIRE x2 + federation, Postgres, IdP, signals hub, token service, gateway, web app
+sudo local/up.sh          # SPIRE x2 + federation, Postgres, SpiceDB, IdP, signals hub, token service, gateway, web app
 sudo local/console.sh     # live console at http://127.0.0.1:8088
 sudo local/e2e.sh         # 39 checks (~1 min); --rotation adds 4 more (~7 min)
 sudo local/down.sh
@@ -59,8 +64,8 @@ Prerequisites: Linux x86_64, root, Python 3.11+, Rust stable, PostgreSQL 16+ ser
 
 | Tool | What you see |
 | --- | --- |
-| `sudo local/console.sh` → http://127.0.0.1:8088 | Architecture map that lights up per step, the gateway's six gates turning green or red, fact age against each action's budget, the signals outbox, and a timeline grouped by trace. Buttons run every scenario below, or **Run the whole story**. Click a row for its details (claims, policies, fact ages). |
-| `sudo local/demo.sh` | Story mode for a room: 12 narrated steps, each followed by exactly the events it produced. `--auto` for no pauses. |
+| `sudo local/console.sh` → http://127.0.0.1:8088 | Architecture map that lights up per step, the gateway's seven gates turning green or red, fact age against each action's budget, the signals outbox, and a timeline grouped by trace. Buttons run every scenario below, or **Run the whole story**. Click a row for its details (claims, policies, fact ages). |
+| `sudo local/demo.sh` | Story mode for a room, in six parts: people sign in; one payment end to end; a valid token is not a blank cheque; late facts; **Alice withdraws the agent (SpiceDB and ZedTokens)**; security revokes the session. Each part says what is about to happen, runs its steps (each followed by exactly the events it produced), then reviews the key steps, quoting the real log line behind each. `--auto` for no pauses, `--part 5` for one part. |
 | `sudo local/logs.sh` | All components' events merged, one colour-coded line per step. `-v` adds details; `--trace <id> --once` shows one task. |
 | http://127.0.0.1:8080 | The web app: sign in through the IdP (password `demo`), approve payments, see payments and the decision log. |
 | http://127.0.0.1:8090/admin | IdP sessions, with a Revoke button (pushes CAEP session-revoked). |
@@ -76,6 +81,9 @@ sudo local/steal.sh                                        # another workload re
 sudo local/revoke.sh alice                                 # IdP revokes the session; next call denied before expiry
 sudo local/hr.sh leaver bob | rehire bob                   # HR feed
 sudo local/signals.sh pause | resume                       # lose the signals link; payments fail closed after 15 s
+sudo local/delegation.sh withdraw alice ACC-100 payments-agent   # owner withdraws the agent (SpiceDB write + ZedToken)
+sudo local/delegation.sh restore alice ACC-100 payments-agent
+sudo local/consistency.sh naive | safe                     # demo: gateway checks without / with the ZedToken
 ```
 
 ## What the end-to-end test proves
@@ -88,6 +96,7 @@ sudo local/signals.sh pause | resume                       # lose the signals li
 | Cross-cloud DB | Web app logs into Postgres with its aws SVID, no password; the agent **cannot** log in even with a valid SVID; password and non-TLS logins are rejected |
 | People | Web app sessions come from the IdP (password + MFA); the IdP refuses authorization requests **without PKCE** and code exchanges with the **wrong verifier**; Cedar blocks self-approval and cross-desk approval |
 | Delegation | Calls with no usable token are refused; the agent reads Alice's account but **not Carol's** (Cedar); no approval → denied (Dogwood); approved payment goes through on one task token; **over the delegated amount** → Cedar denies; **another account** → task gate denies; a **copied token** replayed by another workload → bound to a different certificate; the research agent **can't get a payment token**; the 100,000/hour limit holds (Dogwood) |
+| Relationships | Bob's agent reads ACC-200 while Bob authorizes it; after Bob withdraws it, the still-valid token is refused at once (`agent_authorization_withdrawn`) and the token service issues no new one; only the owner can change an account's agents; restore → works again; in naive mode the gateway asks SpiceDB for its fastest snapshot (and usually gets a stale allow right after the withdrawal), in safe mode the same request is refused at once |
 | Real-time | Signals link down 17 s → payment denied (facts over the 15 s budget) while reads still work (120 s); link back → queued events drain and the payment goes through; IdP revocation → the still-valid token is refused at the gateway **and** the token service issues no new one; HR leaver → refused at both; rehire → works again |
 | Evidence | Decision log, per-component event stream, and payments recording person, agent and task token id |
 | Rotation | Web app and Postgres SVIDs rotate with no restart; the agent **re-exchanges** when its token is bound to the old certificate |
@@ -121,13 +130,14 @@ terraform init && terraform apply
 app/            idp.py, sts.py, signals.py, gateway.py, webapp.py, agent.py, hr.py, console.py(+html)
 app/common/     SPIFFE TLS + JWT-SVIDs, mTLS server/client, JWT keys/JWKS, fact cache + SSF receiver,
                 Cedar PDP, events, headless OIDC browser
-app/tools/      logtail.py, decisions.py, webapp_login.py
+app/tools/      logtail.py, decisions.py, webapp_login.py, callout.py (the demo's review lines)
 policies/cedar/ schema, policies (@id-labelled), demo entity feed
 policies/dogwood/ payments.dw (temporal rules), schema, trace.log (replayable)
+policies/spicedb/ schema.zed (account owner, agent delegates), seed.json
 docs/           aws-s3-rbac-abac-rebac.md: one role, one bucket, four access models
 dogwood-pdp/    Rust JSON-lines wrapper around Dogwood's stateful Authorizer
 local/          single-host stack: install, up, down, e2e, console, demo, logs, agent, approve,
-                steal, revoke, hr, signals
+                steal, revoke, hr, signals, up-spicedb, delegation, consistency
 deploy/         cloud VM setup (systemd units), federation bootstrap
 terraform/      AWS + GCP infrastructure
 ```
@@ -156,13 +166,15 @@ bin/dogwood replay policies/dogwood/payments.dw \
 | Payment task tokens can be reused within their 5 minutes and delegated maximum | Track `jti` to make payment tokens single-use where the task is "one payment" |
 | SETs are pushed to two fixed receivers | SSF stream management (subscriptions, verification) for every enforcement point |
 | One SPIRE server per trust domain, SQLite datastore | HA SPIRE servers on Postgres/Aurora/Cloud SQL, nested SPIRE per region |
+| SpiceDB runs with the in-memory datastore on loopback, callers authenticate with preshared keys, and the POC uses a 10 s quantization window so the stale window is easy to see | Postgres, CockroachDB or Spanner datastore, TLS or an mTLS sidecar in front (SpiceDB doesn't take SPIFFE client certificates), default 5 s quantization |
+| The SpiceDB write and saving its ZedToken on the account are two steps, so for a few milliseconds a check can carry the previous token | Payments and token issuance already use `fully_consistent`; for stricter reads, write the token in the same transaction as the business change, or read through SpiceDB's Watch API |
 | VMs with the `unix` workload attestor | EKS/GKE with `k8s_psat` node and `k8s` workload attestation |
 
 ## Natural next steps
 
 1. Expose SPIRE's OIDC discovery endpoint and federate JWT-SVIDs into AWS IAM (`AssumeRoleWithWebIdentity`) and GCP Workload Identity Federation, so workloads get cloud credentials with no keys.
 2. Put an OpenID AuthZEN API in front of the PDPs, so enforcement points don't care which engine decides.
-3. Add a relationship store (SpiceDB or OpenFGA) for desk, ownership and delegation facts, and feed results to Cedar as context.
+3. Move desk membership and approval chains into SpiceDB too (ownership and agent delegation are there already), and use caveats for conditions such as payment limits.
 4. Run Cedar Analysis in CI to diff what each policy change newly permits.
 5. Wire the IdP, token service and signals hub into the cloud deploy, so the AWS + GCP build matches the local one.
 

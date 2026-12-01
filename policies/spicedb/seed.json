@@ -1,0 +1,54 @@
+{
+  "_comment": "Starting relationships. In production these come from the systems of record (core banking for ownership, the customer's agent settings for delegation). Carol also uses the payments agent, so an agent acting for Alice on Carol's account passes SpiceDB (the agent may act on ACC-300) and is stopped by Cedar (it acts for Alice, not the owner).",
+  "relationships": [
+    [
+      "account",
+      "ACC-100",
+      "owner",
+      "user",
+      "alice"
+    ],
+    [
+      "account",
+      "ACC-200",
+      "owner",
+      "user",
+      "bob"
+    ],
+    [
+      "account",
+      "ACC-300",
+      "owner",
+      "user",
+      "carol"
+    ],
+    [
+      "account",
+      "ACC-100",
+      "delegate",
+      "agent",
+      "aws_poc_internal/ns/bank/sa/payments-agent"
+    ],
+    [
+      "account",
+      "ACC-100",
+      "delegate",
+      "agent",
+      "aws_poc_internal/ns/bank/sa/research-agent"
+    ],
+    [
+      "account",
+      "ACC-200",
+      "delegate",
+      "agent",
+      "aws_poc_internal/ns/bank/sa/payments-agent"
+    ],
+    [
+      "account",
+      "ACC-300",
+      "delegate",
+      "agent",
+      "aws_poc_internal/ns/bank/sa/payments-agent"
+    ]
+  ]
+}

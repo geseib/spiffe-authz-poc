@@ -31,6 +31,7 @@ from common.browser import pkce_pair  # noqa: E402
 from common.cedar_pdp import CedarPdp  # noqa: E402
 from common.events import emit  # noqa: E402
 from common.jose import JwksCache  # noqa: E402
+from common.relations import SpiceDB, agent_id  # noqa: E402
 from common.spiffe_tls import SpiffeIdentity  # noqa: E402
 
 CFG = {
@@ -47,6 +48,10 @@ CFG = {
 COMP = "webapp"
 CLIENT_ID = "bank-webapp"
 REDIRECT = f"http://127.0.0.1:{CFG['listen'][1]}/callback"
+rels = SpiceDB()
+TD = os.environ.get("TRUST_DOMAIN", "aws.poc.internal")
+AGENTS = {"payments-agent": f"spiffe://{TD}/ns/bank/sa/payments-agent",
+          "research-agent": f"spiffe://{TD}/ns/bank/sa/research-agent"}
 PENDING: dict[str, dict] = {}   # state -> {verifier, nonce}
 SESSIONS: dict[str, dict] = {}  # session cookie -> {user, sid, amr}
 
@@ -142,6 +147,28 @@ def page(sess: dict, flash: tuple[bool, str] | None) -> str:
 <form method=post action=/approve>
 <input name=account placeholder=ACC-100 size=8><input name=payee placeholder="Payee" size=10>
 <input name=amount placeholder=60000 size=7><button>Approve</button></form></section>""")
+
+    # Agents on accounts this person owns: the standing grants live in SpiceDB
+    mine = [a for a in accounts if a["owner"] == user]
+    if mine:
+        grows = []
+        for a in mine:
+            for short, sid in AGENTS.items():
+                try:
+                    on = rels.check(("account", a["id"]), "agent_may_act", ("agent", agent_id(sid)),
+                                    "fully_consistent")["allowed"]
+                except Exception:  # noqa: BLE001
+                    on = None
+                state = {True: "<span class=ok>authorized</span>", False: "<span class=no>withdrawn</span>",
+                         None: "<span class=no>SpiceDB unreachable</span>"}[on]
+                act = "withdraw" if on else "restore"
+                grows.append(f"<tr><td>{esc(a['id'])}</td><td><code>{esc(short)}</code></td><td>{state}</td><td>"
+                             f"<form method=post action=/delegation style='margin:0'><input type=hidden name=account value='{esc(a['id'])}'>"
+                             f"<input type=hidden name=agent value='{esc(short)}'><input type=hidden name=action value={act}>"
+                             f"<button>{act.capitalize()}</button></form></td></tr>")
+        parts.append(f"""<section><h2>AI agents on your accounts (SpiceDB)</h2>
+<p class=muted>Withdrawing stops the agent at the gateway at once, even with a token it already holds.</p>
+<table><tr><th>Account</th><th>Agent</th><th>Status</th><th></th></tr>{''.join(grows)}</table></section>""")
 
     prow = "".join(
         f"<tr><td>{p[0]}</td><td>{esc(p[1])}</td><td>{esc(p[2])}</td><td>{float(p[3]):,.0f}</td>"
@@ -268,6 +295,8 @@ Demo password: <code>demo</code>.</p><p><a href="/login"><button>Sign in with th
         return self.send_html(303, "", {"Location": "/", "Set-Cookie": f"session={cookie}; Path=/; HttpOnly; SameSite=Lax"})
 
     def do_POST(self):
+        if urlparse(self.path).path == "/delegation":
+            return self.delegation()
         if urlparse(self.path).path != "/approve":
             return self.send_html(404, "not found")
         sess = self.session()
@@ -292,15 +321,56 @@ Demo password: <code>demo</code>.</p><p><a href="/login"><button>Sign in with th
                 why = ", ".join(reasons) or "no permit matched"
                 msg = f"Denied by Cedar ({why}): {user} may not approve payments from {account_id}"
                 emit(COMP, "cedar.decision", f"Cedar denied {user} approving {amount:,} from {account_id} ({why})",
-                     level="deny", lane="policy", user=user, action="ApprovePayment", account=account,
+                     level="deny", lane="policy", trace=self.headers.get("X-Trace-Id"), user=user, action="ApprovePayment", account=account,
                      policies=reasons)
                 return self.send_html(403, page(sess, (False, msg)))
             cur.execute("INSERT INTO approvals (from_account, payee, amount, approver) VALUES (%s,%s,%s,%s)",
                         (account_id, payee, amount, user))
         emit(COMP, "cedar.decision", f"Cedar allowed {user} to approve {amount:,} from {account_id} to {payee}",
-             level="ok", lane="policy", user=user, action="ApprovePayment", account=account, policies=reasons)
+             level="ok", lane="policy", trace=self.headers.get("X-Trace-Id"), user=user, action="ApprovePayment", account=account, policies=reasons)
         from urllib.parse import quote
         msg = quote(f"Approved {amount:,} from {account_id} to {payee} (Cedar: {', '.join(reasons)})")
+        self.send_html(303, "", {"Location": f"/?ok=1&msg={msg}"})
+
+    def delegation(self):
+        """The account owner withdraws or restores an agent's standing authorization."""
+        sess = self.session()
+        if not sess:
+            return self.send_html(401, "sign in first")
+        user = sess["user"]
+        form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode())
+        account_id = (form.get("account") or [""])[0].strip()
+        short = (form.get("agent") or [""])[0].strip()
+        action = (form.get("action") or [""])[0]
+        if short not in AGENTS or action not in ("withdraw", "restore"):
+            return self.send_html(400, "account, agent and action=withdraw|restore are required")
+        agent = AGENTS[short]
+        # Only the owner may change who acts on the account (asked of SpiceDB, newest data).
+        mgr = rels.check(("account", account_id), "manage_agents", ("user", user), "fully_consistent")
+        if not mgr["allowed"]:
+            emit(COMP, "rel.denied", f"{user} may not change agents on {account_id} (not the owner)",
+                 level="deny", lane="policy", trace=self.headers.get("X-Trace-Id"), user=user, account=account_id)
+            return self.send_html(403, page(sess, (False, f"Only the owner of {account_id} can change its agents")))
+        # 1. Write to SpiceDB. The reply carries the ZedToken of this change.
+        t0 = time.perf_counter()
+        token = rels.write("DELETE" if action == "withdraw" else "TOUCH",
+                           ("account", account_id), "delegate", ("agent", agent_id(agent)))
+        ms = round((time.perf_counter() - t0) * 1000, 1)
+        # 2. Keep the ZedToken with the account, so every later check can demand data at least this fresh.
+        #    (Two separate writes: for a few milliseconds a check can still see the old token, which is
+        #    why payments ask SpiceDB for fully consistent data anyway.)
+        with db() as conn, conn.cursor() as cur:
+            cur.execute("UPDATE accounts SET authz_token = %s WHERE id = %s", (token, account_id))
+        verb = "withdrew" if action == "withdraw" else "restored"
+        emit(COMP, "rel.write",
+             f"{user} {verb} {short}'s authorization on {account_id}: SpiceDB "
+             f"{'deleted' if action == 'withdraw' else 'wrote'} account:{account_id}#delegate@agent:…/{short} "
+             f"in {ms} ms, ZedToken {token[:12]}… saved on the account",
+             level="warn" if action == "withdraw" else "ok", lane="policy", trace=self.headers.get("X-Trace-Id"), user=user, account=account_id,
+             agent=agent, relationship=f"account:{account_id}#delegate@agent:{agent_id(agent)}",
+             operation="DELETE" if action == "withdraw" else "TOUCH", zedtoken=token, ms=ms)
+        from urllib.parse import quote
+        msg = quote(f"{verb.capitalize()} {short} on {account_id} (ZedToken {token[:12]}…)")
         self.send_html(303, "", {"Location": f"/?ok=1&msg={msg}"})
 
 

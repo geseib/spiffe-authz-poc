@@ -19,6 +19,7 @@ IDP_USER="bank-idp"
 STS_USER="bank-sts"
 SIGNALS_USER="bank-signals"
 HR_USER="bank-hr"
+AUTHZ_USER="bank-authz"   # runs SpiceDB
 PG_USER="postgres"
 
 PG_PORT=5433
@@ -29,6 +30,10 @@ STS_PORT=8445
 SIGNALS_PORT=8446
 IDP_PORT=8090
 CONSOLE_PORT=8088
+SPICEDB_PORT=8447          # SpiceDB HTTP API (loopback)
+SPICEDB_GRPC_PORT=50051
+SPICEDB_METRICS_PORT=9091
+SPICEDB_QUANTIZATION="${SPICEDB_QUANTIZATION:-10s}"
 EVENTS="$RUN/events"   # one JSON-lines file per component (see app/common/events.py)
 STATE="$RUN/state"     # live state snapshots for the console; signals.paused flag
 

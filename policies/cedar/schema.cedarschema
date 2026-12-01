@@ -37,6 +37,7 @@ namespace Bank {
       onBehalfOf: String,                                   // token sub: the person
       subject: { status: String, session: String },         // live facts (or "unknown" if stale)
       delegation: { account: String, creditor: String, max: Long },  // token authorization_details
+      ownerAuthorized: Bool,                                // SpiceDB: owner has authorized this agent on this account
       account: String, payee: String, amount: Long          // this request
     }
   };
@@ -47,6 +48,7 @@ namespace Bank {
       onBehalfOf: String,                                   // token sub: the person
       subject: { status: String, session: String },         // live facts (or "unknown" if stale)
       delegation: { account: String, creditor: String, max: Long },  // token authorization_details
+      ownerAuthorized: Bool,                                // SpiceDB: owner has authorized this agent on this account
       account: String, payee: String, amount: Long          // this request
     }
   };
@@ -57,6 +59,7 @@ namespace Bank {
       onBehalfOf: String,                                   // token sub: the person
       subject: { status: String, session: String },         // live facts (or "unknown" if stale)
       delegation: { account: String, creditor: String, max: Long },  // token authorization_details
+      ownerAuthorized: Bool,                                // SpiceDB: owner has authorized this agent on this account
       account: String, payee: String, amount: Long          // this request
     }
   };

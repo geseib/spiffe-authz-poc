@@ -2,7 +2,7 @@
 
   * Merges $EVENTS/*.jsonl (one file per component) plus SPIRE and Postgres
     logs into one time-ordered stream, served to the browser over SSE.
-  * Shows an architecture map that lights up per step, the gateway's six
+  * Shows an architecture map that lights up per step, the gateway's seven
     gates, the fact cache's age against each action's staleness budget, and a
     timeline grouped by trace (one task = one trace id).
   * Scenario buttons run fixed, allow-listed local scripts (local/*.sh). The
@@ -155,6 +155,12 @@ SCENARIOS = {
     "otheracct": ("Agent tries Bob's account with Alice's token",
                   f"bash {L}/agent.sh GetBalance --for alice --account ACC-200 --reuse"),
     "stolen": ("Research agent replays a copied token", f"bash {L}/steal.sh"),
+    "naive": ("Gateway: naive SpiceDB checks (fastest snapshot)", f"bash {L}/consistency.sh naive"),
+    "safe": ("Gateway: safe SpiceDB checks (ZedToken, fully consistent)", f"bash {L}/consistency.sh safe"),
+    "withdraw": ("Alice withdraws the agent, which retries 1 s later",
+                 f"bash {L}/delegation.sh withdraw alice ACC-100 payments-agent; sleep 1; "
+                 f"bash {L}/agent.sh GetBalance --for alice --account ACC-100 --reuse"),
+    "restore": ("Alice restores the agent", f"bash {L}/delegation.sh restore alice ACC-100 payments-agent"),
     "revoke": ("IdP revokes Alice's session", f"bash {L}/revoke.sh alice"),
     "reuse": ("Agent reuses its still-valid token",
               f"bash {L}/agent.sh CheckApproval --for alice --account ACC-100 --payee 'ACME Ltd' --amount 60000 --reuse"),

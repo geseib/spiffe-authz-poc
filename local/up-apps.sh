@@ -32,7 +32,7 @@ start_app() { # user name script
     PG_HOST="$PG_HOST" PG_PORT="$PG_PORT" \
     GATEWAY_PORT="$GATEWAY_PORT" WEBAPP_PORT="$WEBAPP_PORT" STS_PORT="$STS_PORT" \
     SIGNALS_PORT="$SIGNALS_PORT" IDP_PORT="$IDP_PORT" IDP_ISSUER="http://127.0.0.1:$IDP_PORT" \
-    SIGNALS_RECEIVERS="$RECEIVERS" ${EXTRA_ENV:-} \
+    SIGNALS_RECEIVERS="$RECEIVERS" SPICEDB_URL="http://127.0.0.1:$SPICEDB_PORT" SPICEDB_KEY_FILE="$RUN/spicedb/key.$name" ${EXTRA_ENV:-} \
     python3 "$APP_HOME/app/$script" >"$RUN/logs/$name.log" 2>&1 &
   echo $! >"$RUN/$name.pid"
 }

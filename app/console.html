@@ -93,6 +93,7 @@ button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 <h2>Run a scenario</h2>
 <div class="grp"><b>Story</b><button class="main" id="story">▶ Run the whole story</button><button data-s="login"></button><button data-s="approve"></button><button data-s="task"></button></div>
 <div class="grp"><b>Attacks</b><button class="atk" data-s="overlimit"></button><button class="atk" data-s="otheracct"></button><button class="atk" data-s="stolen"></button></div>
+<div class="grp"><b>Relationships (SpiceDB)</b><button class="atk" data-s="naive"></button><button class="atk" data-s="withdraw"></button><button data-s="safe"></button><button data-s="restore"></button></div>
 <div class="grp"><b>Revocation</b><button class="atk" data-s="revoke"></button><button data-s="reuse"></button><button data-s="newtoken"></button></div>
 <div class="grp"><b>HR and lag</b><button class="atk" data-s="leaver"></button><button data-s="rehire"></button><button class="atk" data-s="pause"></button><button data-s="resume"></button></div>
 </section>
@@ -131,23 +132,25 @@ const N={
  sts:{x:230,y:200,w:170,h:58,l:"Token service",s:"RFC 8693 · cnf-bound"},
  gateway:{x:425,y:178,w:345,h:190,l:"Tool gateway (enforcement point)",s:""},
  postgres:{x:810,y:225,w:170,h:58,l:"Postgres",s:"SVID login · narrow role"},
+ spicedb:{x:470,y:388,w:250,h:52,l:"SpiceDB (relationships)",s:"who may act on which account · ZedTokens"},
  spa:{x:230,y:460,w:220,h:58,l:"SPIRE · aws.poc.internal",s:"attests, signs SVIDs"},
  spg:{x:760,y:460,w:220,h:58,l:"SPIRE · gcp.poc.internal",s:"attests, signs SVIDs"}
 };
-const GATES=["identity","token","task","facts","cedar","dogwood","db"];
+const GATES=["identity","token","task","facts","relationships","cedar","dogwood","db"];
+const GLABEL={db:"Postgres",relationships:"SpiceDB"};
 const COMP2NODE={people:"people",idp:"idp",webapp:"webapp",hr:"hr",signals:"signals","payments-agent":"pagent","research-agent":"ragent",sts:"sts",gateway:"gateway",postgres:"postgres","spire-aws":"spa","spire-gcp":"spg"};
 const LANEC={identity:"var(--id)",transport:"var(--tr)",policy:"var(--po)",time:"var(--ti)",data:"var(--da)",console:"var(--co)"};
 function buildMap(){
  const z=(x,y,w,h,t)=>`<rect class="zone" x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/><text class="zl" x="${x+10}" y="${y+16}">${t}</text>`;
  let s=z(5,150,775,395,"AWS · TRUST DOMAIN aws.poc.internal")+z(790,150,205,395,"GCP · gcp.poc.internal");
  const c=k=>[N[k].x+N[k].w/2,N[k].y+N[k].h/2];
- const wires=[["people","idp"],["idp","webapp"],["hr","signals"],["idp","signals"],["pagent","sts"],["pagent","gateway"],["ragent","gateway"],["sts","gateway"],["gateway","postgres"],["webapp","postgres"],["signals","gateway"],["signals","sts"],["spa","pagent"],["spa","gateway"],["spg","postgres"],["spa","spg"]];
+ const wires=[["people","idp"],["idp","webapp"],["hr","signals"],["idp","signals"],["pagent","sts"],["pagent","gateway"],["ragent","gateway"],["sts","gateway"],["gateway","postgres"],["webapp","postgres"],["signals","gateway"],["signals","sts"],["spa","pagent"],["spa","gateway"],["spg","postgres"],["spa","spg"],["gateway","spicedb"],["sts","spicedb"],["webapp","spicedb"]];
  s+=wires.map(([a,b])=>{const [x1,y1]=c(a),[x2,y2]=c(b);return `<line class="wire" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}).join("");
  for(const [k,n] of Object.entries(N)){
   s+=`<g class="nd" id="n-${k}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"/><text x="${n.x+12}" y="${n.y+24}">${n.l}</text><text class="s" x="${n.x+12}" y="${n.y+42}">${n.s}</text></g>`;
  }
  const g=N.gateway,gw=(g.w-24-3*8)/4;
- GATES.forEach((t,i)=>{const x=g.x+12+(i%4)*(gw+8),y=g.y+40+Math.floor(i/4)*44;s+=`<g class="gate" id="g-${t}"><rect x="${x}" y="${y}" width="${gw}" height="34" rx="7"/><text x="${x+gw/2}" y="${y+21}" text-anchor="middle">${i+1}. ${t==="db"?"Postgres":t[0].toUpperCase()+t.slice(1)}</text></g>`});
+ GATES.forEach((t,i)=>{const x=g.x+12+(i%4)*(gw+8),y=g.y+40+Math.floor(i/4)*44;s+=`<g class="gate" id="g-${t}"><rect x="${x}" y="${y}" width="${gw}" height="34" rx="7"/><text x="${x+gw/2}" y="${y+21}" text-anchor="middle">${i+1}. ${GLABEL[t]||t[0].toUpperCase()+t.slice(1)}</text></g>`});
  s+=`<text class="s" id="gwnote" x="${g.x+12}" y="${g.y+150}" style="font:500 11.5px Figtree,sans-serif;fill:var(--soft)">waiting for a request…</text>`;
  s+=`<g id="fx"></g>`;
  $("#map").innerHTML=s;
@@ -174,6 +177,9 @@ function edge(ev){const k=ev.kind||"",c=COMP2NODE[ev.comp],d=ev.detail||{};
  if(k==="cedar.decision"&&ev.comp==="webapp")return ["people","webapp"];
  if(k.startsWith("svid."))return [ev.comp==="postgres"?"spg":"spa",c];
  if(k==="exchange.issued")return ["sts","pagent"];
+ if(k==="gate.relationships")return ["gateway","spicedb"];
+ if(k==="exchange.relationship")return ["sts","spicedb"];
+ if(k==="rel.write")return ["webapp","spicedb"];
  return null}
 function gates(ev){const k=ev.kind||"";
  if(k==="gate.identity"){GATES.forEach(t=>$("#g-"+t).setAttribute("class","gate"))}
@@ -189,7 +195,7 @@ function addEvent(ev,quiet){
  if(ev.kind==="scenario.start")titles[ev.trace]=ev.title.replace(/^▶ /,"");
  if(!quiet){const node=COMP2NODE[ev.comp];
   if(node&&!(INFRA(ev)&&!$("#infra").checked&&ev.kind!=="svid.rotated"))flash(node,ev.level);
-  const e=edge(ev);if(e)fly(e[0],e[1],ev.lane);
+  const e=edge(ev);if(e){fly(e[0],e[1],ev.lane);if(e[1]==="spicedb")flash("spicedb",ev.level)}
   gates(ev)}
  const show=(!INFRA(ev)||$("#infra").checked)&&(!traceOnly||ev.trace===traceOnly);
  const tl=$("#tl"),atBottom=tl.scrollHeight-tl.scrollTop-tl.clientHeight<60;

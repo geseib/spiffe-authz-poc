@@ -1,14 +1,16 @@
 """Tool gateway: the policy enforcement point for agent tool calls.
 
-Every call passes six gates, in order, and each gate is a console event:
+Every call passes seven gates, in order, and each gate is a console event:
   1. Identity    mTLS with SPIFFE SVIDs; the caller must be a registered agent.
   2. Token       a token-service token: signature, issuer, audience, expiry,
                  cnf bound to THIS connection's client certificate, act = caller.
   3. Task        the request fits the token's authorization_details.
   4. Facts       person's status and session from the local cache, withheld
                  ("unknown") if older than this action's staleness budget.
-  5. Cedar       stateless policy over principal, action, resource, context.
-  6. Dogwood     temporal policy over this agent's recorded history.
+  5. Relations   SpiceDB: has the account owner authorized this agent on this
+                 account? Fresh enough to see the owner's latest change (ZedToken).
+  6. Cedar       stateless policy over principal, action, resource, context.
+  7. Dogwood     temporal policy over this agent's recorded history.
 Then the gateway itself logs into Postgres with its own SVID and a narrow role.
 Decisions are also appended to a JSON-lines decision log.
 """
@@ -34,6 +36,7 @@ from common.events import emit, short_id  # noqa: E402
 from common.jose import JwksCache, cert_thumbprint  # noqa: E402
 from common.mtls import JsonHandler, MtlsServer, mtls_call  # noqa: E402
 from common.receiver import SignalsReceiver  # noqa: E402
+from common.relations import SpiceDB, agent_id  # noqa: E402
 from common.spiffe_tls import SpiffeIdentity  # noqa: E402
 
 COMP = "gateway"
@@ -66,6 +69,22 @@ BUDGET = {"GetBalance": float(os.environ.get("BUDGET_READ", "120")),
 
 identity = SpiffeIdentity(CFG["agent_socket"], CFG["workdir"])
 cedar = CedarPdp()
+rels = SpiceDB()
+
+# How fresh SpiceDB's answer must be, per action (Zanzibar's consistency levels):
+#   at_least_as_fresh  answer from data no older than the account's last relationship
+#                      change (its ZedToken, stored on the account row). Still fast:
+#                      SpiceDB can use any cached snapshot at or after that change.
+#   fully_consistent   answer from the newest data. Slowest; used for money movement.
+#   minimize_latency   whatever snapshot is cheapest. Can be several seconds stale.
+# Demo switch: if $STATE_DIR/authz.naive exists, every check uses minimize_latency,
+# to show the stale answer ZedTokens prevent (the "new enemy" problem).
+CONSISTENCY = {"GetBalance": "at_least_as_fresh", "CheckApproval": "at_least_as_fresh",
+               "SendPayment": "fully_consistent"}
+
+
+def naive_mode() -> bool:
+    return (CFG["state_dir"] / "authz.naive").exists()
 signals = SignalsReceiver(COMP, identity)
 sts_keys = JwksCache(CFG["sts_id"], lambda: mtls_call(identity, CFG["sts_port"], "GET", "/jwks",
                                                       expect_id=CFG["sts_id"])[1])
@@ -178,6 +197,8 @@ def explain(tool: str, context: dict, account: dict) -> str:
     why = []
     if account["owner"] != context["onBehalfOf"]:
         why.append(f"{account['id']} belongs to {account['owner']}, not {context['onBehalfOf']}")
+    if not context.get("ownerAuthorized", True):
+        why.append(f"{account['owner']} has withdrawn this agent's authorization on {account['id']}")
     subj = context["subject"]
     if subj["status"] != "active" or subj["session"] != "active":
         why.append(f"person status {subj['status']}, session {subj['session']}")
@@ -230,17 +251,42 @@ def handle_tool(agent: str, cert_der: bytes, tool: str, body: dict, auth: str, t
              level="ok" if facts["fresh"] and facts["session"] == "active" and facts["status"] == "active" else "warn",
              lane="time", trace=trace, **facts)
 
-        # Gate 5: Cedar with the account entity built from live data
+        # The account as Postgres has it now, including its ZedToken
         with db() as conn, conn.cursor() as cur:
-            cur.execute("SELECT id, desk, owner FROM accounts WHERE id = %s", (inp["account"],))
+            cur.execute("SELECT id, desk, owner, authz_token FROM accounts WHERE id = %s", (inp["account"],))
             row = cur.fetchone()
         if not row:
             return 404, {"error": "no such account"}
         account = {"id": row[0], "desk": row[1], "owner": row[2]}
+        zedtoken = row[3]
+
+        # Gate 5: relationships. Has the owner authorized this agent on this account, right now?
+        naive = naive_mode()
+        mode = "minimize_latency" if naive else CONSISTENCY[tool]
+        if mode == "at_least_as_fresh" and not zedtoken:
+            mode = "minimize_latency"  # the account has no ZedToken yet (the seed step normally saves one)
+        try:
+            rel = rels.check(("account", account["id"]), "agent_may_act", ("agent", agent_id(agent)), mode, zedtoken)
+        except Exception as e:  # noqa: BLE001
+            raise Deny("relationships", f"relationship store unreachable ({type(e).__name__}): denied, fail closed",
+                       consistency=mode) from None
+        record["relationships"] = {**rel, "zedtoken": zedtoken, "naive": naive}
+        how = {"minimize_latency": "fastest snapshot, may be stale" + ("; naive demo mode" if naive else ""),
+               "at_least_as_fresh": "at least as fresh as the account's ZedToken",
+               "fully_consistent": "newest data"}[mode]
+        emit(COMP, "gate.relationships",
+             f"SpiceDB: {short_id(agent)} {'is' if rel['allowed'] else 'is NOT'} authorized by {account['owner']} on "
+             f"{account['id']} ({how}) in {rel['ms']} ms",
+             level="ok" if rel["allowed"] and not naive else "warn", lane="policy", trace=trace,
+             permission="account#agent_may_act", consistency=mode, zedtoken=zedtoken, checkedAt=rel["checkedAt"],
+             allowed=rel["allowed"], naive=naive, ms=rel["ms"])
+
+        # Gate 6: Cedar decides, with the relationship answer as context
         context = {"onBehalfOf": person,
                    "subject": {"status": facts["status"], "session": facts["session"]},
                    "delegation": {"account": task["account"], "creditor": str(task.get("creditor", "")),
                                   "max": int(task.get("max", 0))},
+                   "ownerAuthorized": rel["allowed"],
                    "account": inp["account"], "payee": inp.get("payee", ""), "amount": inp.get("amount", 0)}
         t0 = time.perf_counter()
         allowed, reasons = cedar.decide(("Bank::Agent", agent), tool, account, context)
@@ -257,7 +303,7 @@ def handle_tool(agent: str, cert_der: bytes, tool: str, body: dict, auth: str, t
         emit(COMP, "gate.cedar", f"Cedar allowed ({', '.join(reasons)}) in {ms} ms", level="ok", lane="policy",
              trace=trace, policies=reasons, principal=agent, action=tool, resource=account, context=context, ms=ms)
 
-        # Gate 6: Dogwood, with history. The gateway (not the agent) computes headroom.
+        # Gate 7: Dogwood, with history. The gateway (not the agent) computes headroom.
         event = {"action": tool, "agent": agent, "requestId": str(uuid.uuid4()), "input": inp}
         if tool == "SendPayment":
             event["gateway"] = {"headroom": HOURLY_LIMIT - inp["amount"]}
@@ -285,7 +331,7 @@ def handle_tool(agent: str, cert_der: bytes, tool: str, body: dict, auth: str, t
                 return decide_and_run()
         return decide_and_run()
     except Deny as d:
-        emit(COMP, f"gate.{d.gate}", d.why, level="deny", lane={"token": "identity", "task": "policy", "cedar": "policy",
+        emit(COMP, f"gate.{d.gate}", d.why, level="deny", lane={"token": "identity", "task": "policy", "cedar": "policy", "relationships": "policy",
              "dogwood": "time"}.get(d.gate, "policy"), trace=trace, **d.detail)
         log_decision({**record, "result": f"denied at {d.gate}", "why": d.why})
         return d.code, {"decision": "Deny", "by": d.gate, "why": d.why,
@@ -327,6 +373,7 @@ def write_state():
     while True:
         try:
             snap = {"updated": time.time(), "facts": signals.facts.view(), "budgets": BUDGET,
+                    "relationships": {"mode": "naive" if naive_mode() else "safe", "consistency": CONSISTENCY},
                     "svid": {"id": identity.spiffe_id, "serial": identity.serial, "expires": identity.expires_at}}
             p = CFG["state_dir"] / ".gateway.json"
             p.write_text(json.dumps(snap))
@@ -338,7 +385,7 @@ def write_state():
 
 if __name__ == "__main__":
     print(f"tool gateway {identity.spiffe_id} on https://{CFG['listen'][0]}:{CFG['listen'][1]}", flush=True)
-    emit(COMP, "service.start", "Tool gateway up: identity → token → task → facts → Cedar → Dogwood → Postgres",
+    emit(COMP, "service.start", "Tool gateway up: identity → token → task → facts → relationships → Cedar → Dogwood → Postgres",
          level="ok", lane="policy", budgets=BUDGET)
     threading.Thread(target=write_state, daemon=True).start()
     MtlsServer(CFG["listen"], Handler, identity, CFG["agent_domains"]).serve_forever()

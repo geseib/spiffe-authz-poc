@@ -11,7 +11,7 @@ bad()  { printf '  \033[31mFAIL\033[0m %s\n' "$1"; fail=$((fail+1)); }
 expect_out() { # expect_out <description> <grep -E pattern> <cmd...>
   local desc="$1" pat="$2"; shift 2
   out=$("$@" 2>&1)
-  if echo "$out" | grep -qE "$pat"; then ok "$desc"; else bad "$desc"; echo "$out" | tail -3 | sed 's/^/       /'; fi
+  if grep -qE "$pat" <<<"$out"; then ok "$desc"; else bad "$desc"; echo "$out" | tail -3 | sed 's/^/       /'; fi
 }
 agent()    { bash "$HERE/agent.sh" "$@"; }
 research() { AGENT=research bash "$HERE/agent.sh" "$@"; }
@@ -102,6 +102,26 @@ expect_out "HR leaver: bob's still-valid token is refused (leaver)" '"leaver"' a
 expect_out "HR leaver: no new tokens for bob" "status leaver" agent GetBalance --for bob --account ACC-200
 bash "$HERE/hr.sh" rehire bob >/dev/null; sleep 1
 expect_out "HR rehire: bob's agent works again" '"balance"' agent GetBalance --for bob --account ACC-200
+
+echo "5b. Relationships in SpiceDB, with ZedTokens"
+expect_out "bob's agent reads ACC-200 (SpiceDB: bob authorized it)" '"balance"' agent GetBalance --for bob --account ACC-200
+bash "$HERE/delegation.sh" withdraw bob ACC-200 payments-agent >/dev/null
+expect_out "withdrawn: the still-valid token is refused at once (ZedToken on the account)" 'agent_authorization_withdrawn' \
+  agent GetBalance --for bob --account ACC-200 --reuse
+expect_out "withdrawn: the token service refuses a new token" 'has not authorized' agent GetBalance --for bob --account ACC-200
+expect_out "only the owner can change an account's agents" '"status": 403' bash "$HERE/delegation.sh" restore alice ACC-200 payments-agent
+bash "$HERE/delegation.sh" restore bob ACC-200 payments-agent >/dev/null
+expect_out "restored: bob's agent works again" '"balance"' agent GetBalance --for bob --account ACC-200
+bash "$HERE/consistency.sh" naive >/dev/null
+agent GetBalance --for bob --account ACC-200 --reuse >/dev/null
+bash "$HERE/delegation.sh" withdraw bob ACC-200 payments-agent >/dev/null
+naive_out=$(agent GetBalance --for bob --account ACC-200 --reuse)
+expect_out "naive mode: the gateway asks SpiceDB for the fastest snapshot" '"consistency": "minimize_latency"' \
+  bash -c "grep gate.relationships '$EVENTS/gateway.jsonl' | tail -1"
+if grep -q '"balance"' <<<"$naive_out"; then echo "  note: naive mode served a stale allow right after the withdrawal (the new-enemy problem)"; fi
+bash "$HERE/consistency.sh" safe >/dev/null
+expect_out "safe mode: the same request is refused at once" 'agent_authorization_withdrawn' agent GetBalance --for bob --account ACC-200 --reuse
+bash "$HERE/delegation.sh" restore bob ACC-200 payments-agent >/dev/null
 
 echo "6. Evidence"
 expect_out "decision log records gateway decisions" 'denied at cedar' cat "$RUN/logs/decisions.log"

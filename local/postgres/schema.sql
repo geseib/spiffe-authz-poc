@@ -8,7 +8,11 @@ CREATE TABLE accounts (
     id        text PRIMARY KEY,
     desk      text NOT NULL,
     owner     text NOT NULL,
-    balance   numeric(14,2) NOT NULL
+    balance   numeric(14,2) NOT NULL,
+    -- ZedToken from SpiceDB's last change to who may act on this account
+    -- (Zanzibar calls it a zookie). Checks pass it back as at_least_as_fresh,
+    -- so they never answer from relationship data older than that change.
+    authz_token text
 );
 
 CREATE TABLE payments (
@@ -32,7 +36,7 @@ CREATE TABLE approvals (
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, desk, owner, balance) VALUES
   ('ACC-100', 'fx',     'alice', 250000.00),
   ('ACC-200', 'fx',     'bob',    90000.00),
   ('ACC-300', 'rates',  'carol', 500000.00);
@@ -40,6 +44,7 @@ INSERT INTO accounts VALUES
 GRANT SELECT ON accounts, payments, approvals TO bank_webapp;
 GRANT INSERT ON approvals TO bank_webapp;
 GRANT USAGE ON SEQUENCE approvals_id_seq TO bank_webapp;
+GRANT UPDATE (authz_token) ON accounts TO bank_webapp;   -- only this column
 
 GRANT SELECT ON accounts, approvals TO bank_gateway;
 GRANT SELECT, INSERT ON payments TO bank_gateway;

@@ -7,4 +7,5 @@ HERE="$(dirname "$0")"
 bash "$HERE/down.sh" >/dev/null 2>&1 || true
 bash "$HERE/up-spire.sh"
 bash "$HERE/up-postgres.sh"
+bash "$HERE/up-spicedb.sh"
 bash "$HERE/up-apps.sh"
