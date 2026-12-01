@@ -146,7 +146,7 @@ begin "Alice withdraws the agent (SpiceDB and ZedTokens)" \
   "Alice withdraws it. SpiceDB deletes the relationship and returns a ZedToken: a marker for \"the data as of this change\"." \
   "The web app saves that ZedToken on the account row. We run the agent's next call two ways:" \
   "  naive: the gateway asks SpiceDB for its fastest answer, from a cached snapshot up to ~10 s old;" \
-  "  safe:  the gateway passes the ZedToken, so SpiceDB must answer from data at least that fresh." \
+  "  safe:  the gateway passes the ZedToken, so SpiceDB must answer from data at least as fresh as the change." \
   "The gap between the two is the \"new enemy\" problem from Google's Zanzibar paper."
 step naive "Switch the gateway to naive checks (demo only)" \
   "every SpiceDB check now uses minimize_latency" \
@@ -173,7 +173,7 @@ review \
   "safe:gate.cedar|Cedar turned SpiceDB's answer into a named denial for the audit log." \
   "newtok:exchange.refused|The token service, asking for the newest data, issues nothing new." \
   -- "Takeaway: keep the ZedToken from every change and pass it on every later check." \
-     "It's still fast (any snapshot at or after the change will do); save fully consistent for money movement." \
+     "Fully consistent reads bypass the cache and cost the most, so save them for money movement and new tokens." \
      "Nuance: the SpiceDB write and saving its ZedToken are two steps, so for a few milliseconds a check can" \
      "still carry the old token. Payments ask for fully consistent data, which closes that gap where it matters."
 

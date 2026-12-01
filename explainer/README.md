@@ -6,6 +6,6 @@ Static, self-contained pages (open directly in a browser, or serve the folder):
 - `v1.html`: the original structure, hidden behind a flag. Open any page with `?flags=v1` to turn it on in that browser (a v1/v2 switch appears in the site bar and on the home page); a bare `?flags` turns it off. Without the flag, `v1.html` redirects to `index.html`. `v2.html` redirects to `index.html` for old links.
 - `products.html`: "Who issues the identities?", the workload identity products and deployments page (upstream SPIRE, Red Hat, Defakto, Teleport, Greymatter.io, Vault, Aembit, cloud-native), with a route filter, comparison table and a shortlist tool.
 - `quiz.html`: "Check your understanding", 20 scenario questions (new situations, not recall) with feedback on every option, topic filter and progress kept in the browser.
-- `workflow.html`: "One request, step by step", a 36-step animated walkthrough of an agent in AWS writing to Postgres in GCP via SPIRE, token exchange, mTLS, Cedar, Dogwood and CAEP. Link to a step with `#step-N`.
+- `workflow.html`: the animated walkthrough, in nine parts. Each part opens with what is about to happen, steps through it (terms have hover definitions), and ends with a review whose callouts jump back to the key steps. Part 8 shows an owner withdrawing an agent in SpiceDB and why the ZedToken matters. `?deck=N` opens it in large type with Esc back to slide N.
 
 Only external dependency: Google Fonts (Figtree, JetBrains Mono); pages fall back to system fonts offline.

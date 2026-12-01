@@ -73,9 +73,10 @@ rels = SpiceDB()
 
 # How fresh SpiceDB's answer must be, per action (Zanzibar's consistency levels):
 #   at_least_as_fresh  answer from data no older than the account's last relationship
-#                      change (its ZedToken, stored on the account row). Still fast:
-#                      SpiceDB can use any cached snapshot at or after that change.
-#   fully_consistent   answer from the newest data. Slowest; used for money movement.
+#                      change (its ZedToken, stored on the account row). Newer data
+#                      is fine; anything older than that change is not.
+#   fully_consistent   answer from the newest data, bypassing the cache. Slowest; used
+#                      for money movement.
 #   minimize_latency   whatever snapshot is cheapest. Can be several seconds stale.
 # Demo switch: if $STATE_DIR/authz.naive exists, every check uses minimize_latency,
 # to show the stale answer ZedTokens prevent (the "new enemy" problem).

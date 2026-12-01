@@ -77,7 +77,7 @@ body.big .sb{display:none}
   var deckHref = onRead ? '#present' : readHref + '#present';
   var deckAttr = onRead ? ' data-present' : '';
   var pages = [
-    ['workflow', './workflow.html', 'Walkthrough', 'var(--g,#00a05a)', '36 steps'],
+    ['workflow', './workflow.html', 'Walkthrough', 'var(--g,#00a05a)', '9 parts'],
     ['products', './products.html', 'Products', 'var(--a,#ffb400)', '11 compared'],
     ['quiz', './quiz.html', 'Quiz', 'var(--r,#e6261f)', '20 questions']
   ];

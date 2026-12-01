@@ -38,7 +38,7 @@ svg#board{position:absolute;inset:0;width:100%;height:100%;display:block}
 .kick{font-size:13px;font-weight:600;color:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .kick .dot{width:10px;height:10px;border-radius:50%;border:3px solid currentColor;flex:none}
 .cap h2{font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.12;margin:6px 0 8px;text-wrap:balance}
-.cap p{margin:0 0 10px;max-width:68ch;font-size:16.5px}
+.cap .cbody{margin:0 0 10px;max-width:68ch;font-size:16.5px}
 .cap pre{margin:4px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;font:12.5px/1.6 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
 @media (min-width:1100px){
  main{grid-template-columns:minmax(0,1fr) clamp(360px,28vw,440px);grid-template-rows:minmax(0,1fr)}
@@ -60,7 +60,24 @@ footer{border-top:1px solid var(--edge);padding:10px max(3vw,14px);display:flex;
 .chap span{font-size:11.5px;font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chap.cur span{color:var(--ink)}
 .hint{font-size:12px;color:var(--soft)}
-@media (max-width:760px){.chap span{display:none}.hint{display:none}.prog{order:-1;flex-basis:100%}footer{gap:8px}main{grid-template-rows:52% minmax(0,1fr)}.cap{min-height:0;overflow:auto;padding-top:12px}.cap pre{max-height:none}.cap h2{font-size:21px}.cap p{font-size:15.5px}header h1{font-size:15px}}
+.chap .ticks button[data-k=intro],.chap .ticks button[data-k=review]{flex:.55;background:transparent;box-shadow:inset 0 0 0 1.5px var(--soft)}
+.chap .ticks button[data-k].done{background:var(--soft)}.chap .ticks button[data-k].on{background:var(--ink);box-shadow:none}
+.cap .cbody .wl{display:block;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--panel)}
+.cap .cbody .wl b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.cap .cbody .wl ul{margin:6px 0 0;padding-left:20px}.cap .cbody .wl li{margin:3px 0}
+.cap .cbody .calls{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.cap .cbody .calls button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--edge);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit;font-size:15.5px;line-height:1.45;min-height:44px}
+.cap .cbody .calls button:hover{background:var(--panel)}
+.cap .cbody .calls .cn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13.5px}
+.cap .cbody .calls small{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--soft)}
+.cap .cbody .take{display:block;margin-top:14px;font-weight:700}
+.cap-in[data-k=intro] h2,.cap-in[data-k=review] h2{color:var(--ink)}
+.term{all:unset;cursor:help;border-bottom:1.5px dotted var(--soft);text-decoration:none}
+.term:hover,.term:focus-visible{border-bottom-color:var(--ink);background:var(--panel);border-radius:3px}
+.term:focus-visible{outline:2px solid var(--b);outline-offset:1px}
+.tip{position:fixed;z-index:80;background:var(--ink);color:var(--bg);font:500 14px/1.45 Figtree,system-ui,sans-serif;padding:9px 12px;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.2);pointer-events:none}
+.tip[hidden]{display:none}
+@media (max-width:760px){.chap span{display:none}.hint{display:none}.prog{order:-1;flex-basis:100%}footer{gap:8px}main{grid-template-rows:52% minmax(0,1fr)}.cap{min-height:0;overflow:auto;padding-top:12px}.cap pre{max-height:none}.cap h2{font-size:21px}.cap .cbody{font-size:15.5px}header h1{font-size:15px}}
 /* board */
 .zone rect{fill:var(--panel);stroke:var(--edge);stroke-width:1.5}
 .zone.dash rect{fill:none;stroke-dasharray:6 6}
@@ -105,7 +122,7 @@ footer{border-top:1px solid var(--edge);padding:10px max(3vw,14px);display:flex;
 .start button::before{content:"";border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
 .start.gone{display:none}
 body.big .cap h2{font-size:clamp(28px,3vw,44px)}
-body.big .cap p{font-size:clamp(17px,1.5vw,23px);line-height:1.5}
+body.big .cap .cbody{font-size:clamp(17px,1.5vw,23px);line-height:1.5}
 body.big .cap pre{font-size:clamp(13px,1.05vw,16px)}
 body.big .kick{font-size:15px}
 @media (min-width:1100px){body.big main{grid-template-columns:minmax(0,1fr) clamp(420px,34vw,600px)}}
@@ -116,7 +133,7 @@ body.big .kick{font-size:15px}
 <script src="./site.js" data-page="workflow"></script>
 <header>
  <a class="back" href="./index.html" aria-label="Back to the explainer">← Explainer</a>
- <h1>One request, step by step: an agent in AWS writes to a database in GCP</h1>
+ <h1>One request, step by step: an agent in AWS writes to a database in GCP, in nine parts</h1>
 </header>
 <main>
  <div class="stage">
@@ -136,7 +153,7 @@ body.big .kick{font-size:15px}
   <div class="cap-in" id="capIn">
    <div class="kick" id="capKick"></div>
    <h2 id="capTitle"></h2>
-   <p id="capBody"></p>
+   <div id="capBody" class="cbody"></div>
    <pre id="capCode" hidden></pre>
   </div>
  </section>
@@ -179,20 +196,23 @@ const N={
  db:{x:1060,y:432,L:"k",label:"Postgres",sub:"payments DB"},
  secret:{x:400,y:600,w:200,L:"r",label:"DB_PASSWORD",sub:"env var · 14 months old"},
  pdp:{x:760,y:600,L:"a",label:"Local PDP",sub:"Cedar + Dogwood"},
- pip:{x:1040,y:600,L:"a",label:"Context cache",sub:"local, streamed in"}
+ pip:{x:1040,y:600,L:"a",label:"Context cache",sub:"local, streamed in"},
+ spicedb:{x:960,y:516,w:176,h:56,L:"a",label:"SpiceDB",sub:"relationships"},
+ app:{x:905,y:340,w:176,h:56,L:"k",label:"Banking app",sub:"Alice's agent settings"}
 };
 for(const k in N){N[k].w=N[k].w||180;N[k].h=N[k].h||64;N[k].id=k}
 
 const FED=[[150,150],[820,150]];
 const IDPV=[[548,140],[548,360]];
 const CAEPV=[[1162,75],[1162,600]];
+const ALICEAPP=[[110,24],[1186,24],[1186,320]];
 
-const CH=["The question","Prove the machine","Prove the workload","Act for a person","Cross clouds","Decide","Reach the data","When things change"];
+const CH=["The question","Prove the machine","Prove the workload","Act for a person","Cross clouds","Decide","Reach the data","Alice withdraws the agent","When things change"];
 
 /* ---------- the steps ---------- */
-const S=[
+let S=[
 /* 1 The question */
-{ch:0,add:["agent","action","db"],
+{id:"sentence",ch:0,add:["agent","action","db"],
  labels:{agent:["AI agent","the one asking"],action:["insert a payment",""],db:["payments table","the thing touched"]},
  tags:{agent:"principal",action:"action",db:"resource"},
  e:[{f:"agent",t:"action",c:"k"},{f:"action",t:"db",c:"k"}],
@@ -203,47 +223,47 @@ const S=[
  focus:["agent","db"],
  title:"Make it concrete",
  body:"The agent runs on a virtual machine in AWS. The database runs in Google Cloud. Different clouds, networks and administrators. They share no identity system and no network trust by default."},
-{ch:0,add:["secret"],state:{secret:"warn"},
+{id:"oldway",ch:0,add:["secret"],state:{secret:"warn"},
  e:[{f:"agent",t:"db",l:"user=app password=••••",c:"r"}],focus:["secret"],
  title:"The old way: a shared secret",
  body:"The classic setup is a database password in an environment variable. It's a bearer secret: anyone who copies it becomes the app. It lives for months, every replica shares it, and it says nothing about who is acting or why.",
  code:"DB_URL=postgres://app:Sup3rS3cret@db.gcp.internal/payments"},
-{ch:0,remove:["secret","action"],zones:["ec2"],focus:["agent","db"],
+{id:"goal",ch:0,remove:["secret","action"],zones:["ec2"],focus:["agent","db"],
  title:"The goal: no stored secret at all",
  body:"Instead, the agent proves who it is from facts about where and how it runs, receives a short-lived credential it never has to store, and every request is checked against policy at the moment it's made. Next, we build that one piece at a time."},
 /* 2 Prove the machine */
 {ch:1,add:["spAgent","spireA"],focus:["spAgent","spireA"],
  title:"Two SPIRE pieces",
  body:"SPIRE is the reference implementation of SPIFFE. A server signs identities for one trust domain (here, aws.example). An agent on every machine hands identities out locally. The agent starts with nothing, so first it must prove which machine it's on."},
-{ch:1,add:["awsApi"],
+{id:"imds",ch:1,add:["awsApi"],
  e:[{f:"spAgent",t:"awsApi",l:"GET identity document",c:"k",lo:[62,-10]},{f:"awsApi",t:"spAgent",l:"signed document",c:"k",lo:[-72,-26]}],
  title:"Ask the cloud for a signed fact",
  body:"The SPIRE agent reads the instance identity document from the EC2 metadata service (IMDSv2 at 169.254.169.254). AWS signs it. Any process on this instance can fetch it (so can an SSRF bug if IMDSv1 is left on), which is why IMDSv2 is enforced and the SPIRE agent attests first.",
  code:'{ "accountId": "111122223333", "region": "us-east-1",\n  "instanceId": "i-0a1b2c3d", "imageId": "ami-0f3c..." }\n+ signature by AWS'},
-{ch:1,e:[{f:"spAgent",t:"spireA",l:"attest: aws_iid",c:"b"}],
+{id:"nodeattest",ch:1,e:[{f:"spAgent",t:"spireA",l:"attest: aws_iid",c:"b"}],
  title:"Node attestation",
  body:"The agent sends the signed document to the SPIRE server over TLS. The server checks the signature with AWS's public certificate, and refuses a second attestation for an instance that already has an agent, so a copied document is no use later."},
 {ch:1,e:[{f:"spireA",t:"awsApi",l:"DescribeInstances",c:"k"},{f:"awsApi",t:"spireA",l:"tags, SGs, state",c:"k"}],
  title:"The server double-checks with AWS",
  body:"Using its own IAM role, the server can ask the EC2 API whether i-0a1b2c3d exists and is running, and which tags and security groups it has (an IAM-role selector needs an extra IAM call). These facts become selectors that registration entries can match on."},
-{ch:1,e:[{f:"spireA",t:"spAgent",l:"node SVID",c:"b",flip:1}],badge:{spAgent:["node SVID","b"]},
+{id:"nodesvid",ch:1,e:[{f:"spireA",t:"spAgent",l:"node SVID",c:"b",flip:1}],badge:{spAgent:["node SVID","b"]},
  link:[{f:"spAgent",t:"spireA"}],
  title:"The machine now has an identity",
  body:"The server issues the SPIRE agent its own certificate, called a node SVID. From now on the agent uses it to authenticate to the server and renews it automatically. No password was ever installed on the instance.",
  code:"spiffe://aws.example/spire/agent/aws_iid/111122223333/us-east-1/i-0a1b2c3d"},
 /* 3 Prove the workload */
-{ch:2,e:[{f:"spireA",t:"spAgent",l:"entries + trust bundle",c:"b",flip:1}],
+{id:"entries",ch:2,e:[{f:"spireA",t:"spAgent",l:"entries + trust bundle",c:"b",flip:1}],
  title:"What may run on this machine",
  body:"The server sends the registration entries that apply to this node: which SPIFFE IDs may be issued here, and which selectors a process must match. It also sends the trust bundle, the CA certificates used to verify aws.example identities.",
  code:"entry  spiffe://aws.example/payments-agent\nparent this node\nselect unix:uid:1001\n       unix:path:/opt/agent/bin/agent\n       unix:sha256:9f2c…"},
 {ch:2,e:[{f:"agent",t:"spAgent",lo:[0,50],l:"Workload API",c:"b"}],focus:["agent","spAgent"],
  title:"The agent process asks: who am I?",
  body:"When payments-agent starts, it calls the SPIFFE Workload API on a Unix domain socket. It sends no credential, because it doesn't have one. The SPIRE agent has to work out who is calling."},
-{ch:2,e:[{f:"spAgent",t:"agent",lo:[0,50],l:"inspect caller",c:"k",dash:1}],
+{id:"wlattest",ch:2,e:[{f:"spAgent",t:"agent",lo:[0,50],l:"inspect caller",c:"k",dash:1}],
  title:"Workload attestation",
  body:"Through the socket, the SPIRE agent asks the kernel for the caller's process ID (SO_PEERCRED), then reads its user, binary path and hash from /proc. On Kubernetes it would ask the kubelet for the pod, namespace and service account instead.",
  code:"pid 4182 → uid 1001\n           path /opt/agent/bin/agent\n           sha256 9f2c…   ✓ matches entry"},
-{ch:2,e:[{f:"spAgent",t:"agent",lo:[0,50],l:"X.509-SVID",c:"b"}],badge:{agent:["SVID · 1h","b"]},
+{id:"svid",ch:2,e:[{f:"spAgent",t:"agent",lo:[0,50],l:"X.509-SVID",c:"b"}],badge:{agent:["SVID · 1h","b"]},
  link:[{f:"agent",t:"spAgent"}],
  title:"Selectors match, so the SVID is issued",
  body:"The facts match the entry, so the SPIRE agent hands over an X.509-SVID signed by the SPIRE server: a certificate whose identity is a SPIFFE ID. The private key is generated on this host and is never sent to the server. The certificate lasts about an hour and rotates at half its lifetime. The agent can also get a JWT-SVID for systems that only accept JWTs.",
@@ -252,19 +272,19 @@ const S=[
 {ch:3,add:["alice","idp"],e:[{f:"alice",t:"idp",l:"sign in + MFA",c:"b"}],focus:["alice","idp"],
  title:"A person asks the agent to act",
  body:"Alice asks the agent to pay ACME 60,000. She signs in at the company identity provider using OpenID Connect: the authorization code flow with PKCE, plus MFA. The identity provider vouches for who Alice is."},
-{ch:3,e:[{f:"idp",t:"agent",l:"Alice's access token",c:"b",via:IDPV,lo:[100,0]}],
+{id:"noimperson",ch:3,e:[{f:"idp",t:"agent",l:"Alice's access token",c:"b",via:IDPV,lo:[100,0]}],
  title:"Alice's token reaches the agent",
  body:"The agent receives an access token for Alice (here a signed JWT; some providers issue opaque tokens). If it passed that token straight to the payments service, it would be fully impersonating Alice, for anything she can do, until the token expires. So it doesn't."},
-{ch:3,add:["as"],e:[{f:"agent",t:"as",l:"token exchange",c:"b"}],focus:["agent","as"],
+{id:"exchange",ch:3,add:["as"],e:[{f:"agent",t:"as",l:"token exchange",c:"b"}],focus:["agent","as"],
  title:"Exchange it for a narrow token (RFC 8693)",
  body:"The agent calls the authorization server over mTLS with its X.509-SVID, so the new token can be bound to that certificate. It presents Alice's token as the subject and a JWT-SVID (audience: the authorization server) as the actor, and asks only for this one task. The server checks whether this agent may act for Alice on this kind of task.",
  code:"grant_type=urn:ietf:params:oauth:grant-type:token-exchange\nsubject_token=<Alice's token>\nsubject_token_type=urn:ietf:params:oauth:token-type:access_token\nactor_token=<JWT-SVID: payments-agent>\nactor_token_type=urn:ietf:params:oauth:token-type:jwt\naudience=payments-gateway\nauthorization_details=[{type:payment, creditor:ACME, max:60000}]"},
-{ch:3,e:[{f:"as",t:"agent",l:"delegated token",c:"b"}],badge:{agent:["SVID · token 5m","b"]},
+{id:"twonames",ch:3,e:[{f:"as",t:"agent",l:"delegated token",c:"b"}],badge:{agent:["SVID · token 5m","b"]},
  title:"Two names, one task, five minutes",
  body:"The new token says for whom (sub), who is acting (act), exactly what is allowed (authorization_details), and for which service (aud). Its cnf claim binds it to the certificate the agent used on that mTLS call, so a stolen copy is useless without the matching private key.",
  code:'{ "sub": "alice",\n  "act": { "sub": "spiffe://aws.example/payments-agent" },\n  "aud": "payments-gateway", "exp": now+300,\n  "authorization_details": [{ "type":"payment",\n     "creditor":"ACME", "max":60000 }],\n  "cnf": { "x5t#S256": "<hash of agent SVID>" } }'},
 /* 5 Cross clouds */
-{ch:4,add:["spireG","gw"],tags:{gw:"PEP"},
+{id:"federate",ch:4,add:["spireG","gw"],tags:{gw:"PEP"},
  e:[{f:"spireA",t:"spireG",l:"bundle aws.example",c:"b",via:FED,lo:[0,-14]},{f:"spireG",t:"spireA",l:"bundle gcp.example",c:"b",via:FED.slice().reverse(),lo:[0,18]}],
  link:[{f:"spireA",t:"spireG",via:FED}],focus:["spireA","spireG"],
  title:"Federate the two trust domains",
@@ -273,11 +293,11 @@ const S=[
  badge:{gw:["SVID","b"]},link:[{f:"spireG",t:"gw"}],
  title:"Each side learns to verify the other",
  body:"The federated bundles reach the workloads. payments-agent now holds the CA for gcp.example. The gateway, attested the same way on GCP (gcp_iit instead of aws_iid), holds its own SVID and the CA for aws.example."},
-{ch:4,e:[{f:"agent",t:"gw",l:"ClientHello",c:"g",lo:[0,30]},{f:"gw",t:"agent",l:"server cert + CertificateRequest",c:"g",lo:[0,-34]},{f:"agent",t:"gw",l:"client cert + Finished",c:"g",lo:[0,60]}],
+{id:"mtls",ch:4,e:[{f:"agent",t:"gw",l:"ClientHello",c:"g",lo:[0,30]},{f:"gw",t:"agent",l:"server cert + CertificateRequest",c:"g",lo:[0,-34]},{f:"agent",t:"gw",l:"client cert + Finished",c:"g",lo:[0,60]}],
  link:[{f:"agent",t:"gw",c:"g"}],focus:["agent","gw"],
  title:"Mutual TLS handshake",
  body:"The agent opens a TLS 1.3 connection to the gateway. The gateway sends its certificate and asks for one; the agent replies with its SVID. Both prove they hold the private keys. Each checks the other's chain against that trust domain's bundle: the gateway verifies the agent with aws.example's CA, not its own."},
-{ch:4,focus:["gw"],state:{gw:"ok"},
+{id:"authnz",ch:4,focus:["gw"],state:{gw:"ok"},
  title:"Authenticated is not authorized",
  body:"A valid certificate only proves a name. The gateway then checks the name itself: only spiffe://aws.example/payments-agent may call this route. Any other workload in aws.example would be refused here. The agent does the same in reverse, accepting only the gateway's ID, so no other gcp.example workload can pose as it.",
  code:"gateway: peer = spiffe://aws.example/payments-agent    ✓\nagent:   peer = spiffe://gcp.example/payments-gateway  ✓"},
@@ -285,7 +305,7 @@ const S=[
  title:"Send the request",
  body:"Over that connection, the agent sends the payment request with the delegated token in the Authorization header.",
  code:'POST /payments\nAuthorization: Bearer eyJhbGciOiJFUzI1NiIs…\n{ "creditor": "ACME", "amount": 60000 }'},
-{ch:4,focus:["gw"],
+{id:"verify",ch:4,focus:["gw"],
  title:"Verify the token, usually without a network call",
  body:"The gateway checks the JWT signature against the authorization server's public keys (JWKS, cached; refetched only when a new key ID appears), then the expiry, audience and issuer. Finally it compares cnf to the hash of the client certificate on this connection. If they match, the token is being used by the workload it was issued to.",
  code:"signature ✓  iss ✓  aud = payments-gateway ✓\nexp in 287 s ✓\ncnf == sha256(peer certificate) ✓"},
@@ -294,17 +314,22 @@ const S=[
  title:"The gateway asks a local decision point",
  body:"The gateway is the policy enforcement point (PEP). It builds the four-part request and asks the policy decision point (PDP) running beside it, as a sidecar or library. There's no call across the WAN on the hot path.",
  code:'principal  Agent::"payments-agent"\naction     Action::"payment.create"\nresource   Account::"ops-4411"\ncontext    { subject: { id: "alice", … }, amount: 60000,\n             creditor: "ACME", delegation: { max: 60000 } }'},
-{ch:5,add:["pip","caep"],tags:{pip:"PIP"},
+{id:"cache",ch:5,add:["pip","caep"],tags:{pip:"PIP"},
  e:[{f:"caep",t:"pip",l:"event stream",c:"r",via:CAEPV},{f:"pdp",t:"pip",l:"lookup",c:"a"},{f:"pip",t:"pdp",l:"facts + ages",c:"a"}],
  link:[{f:"pdp",t:"pip"},{f:"caep",t:"pip",via:CAEPV}],
  title:"Context comes from a local cache",
  body:"The decision needs facts: Alice's employment status, session risk, account limits, spend so far today. These were streamed into a local cache before the request arrived. Lookup happens in memory, and every fact carries its age (kept honest by stream heartbeats) and a staleness budget.",
  code:"(illustrative values)\nalice.status  active   age 4 s    budget 60 s ✓\nsession       active   age 11 s   budget 30 s ✓\nspend_24h     12,500   age 0.2 s  budget 5 s  ✓"},
-{ch:5,focus:["pdp"],
+{id:"rel",ch:5,add:["spicedb"],tags:{spicedb:"relationships"},
+ e:[{f:"pdp",t:"spicedb",l:"may payments-agent act?",c:"a",lo:[-104,-30]},{f:"spicedb",t:"pdp",l:"yes",c:"a",lo:[40,19]}],link:[{f:"pdp",t:"spicedb"}],
+ title:"Ask the relationship store",
+ body:"Some facts are relationships: Alice owns account ops-4411, and Alice has authorized payments-agent on it. They live in SpiceDB, a database built for relationships after Google's Zanzibar paper. The decision point asks one question and hands the answer to Cedar as context. SpiceDB answers from a recent snapshot of its data. How recent is a choice, and part 8 shows why it matters.",
+ code:"definition account {\n  relation owner: user\n  relation delegate: agent\n  permission agent_may_act = delegate\n}\n\ncheck account:ops-4411 agent_may_act agent:payments-agent\n→ HAS_PERMISSION   (context.ownerAuthorized = true)"},
+{id:"cedar",ch:5,focus:["pdp"],
  title:"Cedar evaluates policy",
  body:"Cedar finds every permit and forbid policy that applies. The default is deny, any matching forbid wins, and the order of policies doesn't matter. A policy whose condition errors (say, a missing fact) is skipped, so required conditions go in the permit: a missing fact then means deny. Here the permit matches and no forbid does.",
- code:'permit (principal is Agent,\n        action == Action::"payment.create", resource)\nwhen { context.delegation.max >= context.amount &&\n       context.subject.status == "active" &&\n       context.subject.session == "active" };\n→ Allow  (delegated-payments)   ~0.1 ms, illustrative'},
-{ch:5,focus:["pdp","pip"],
+ code:'permit (principal is Agent,\n        action == Action::"payment.create", resource)\nwhen { context.delegation.max >= context.amount &&\n       context.ownerAuthorized &&\n       context.subject.status == "active" &&\n       context.subject.session == "active" };\n→ Allow  (delegated-payments)   ~0.1 ms, illustrative'},
+{id:"dogwood",ch:5,focus:["pdp","pip"],
  title:"Dogwood checks history",
  body:"Some rules depend on time: total sent in the last 24 hours stays under 100,000; no payment within an hour of a freeze-account action. Dogwood, AWS's open-source extension of Cedar, adds conditions over a recorded event history. Here it's assumed to run beside the gateway with a durable event store, counting requests so concurrent calls can't slip past the cap.",
  code:"(illustrative, not exact Dogwood syntax)\nsum within 24h of payment.amount: 12,500 + 60,000 = 72,500 ≤ 100,000 ✓\nformerly within 1h: freeze-account   ✗ none\n→ Allow"},
@@ -313,36 +338,162 @@ const S=[
  title:"Allow, with reasons, and logged",
  body:"The PDP returns Allow plus the policies that decided it. The gateway writes a decision record (who, what, which policies, which facts and how old they were) to the audit stream asynchronously, off the request path."},
 /* 7 Reach the data */
-{ch:6,state:{pdp:null},e:[{f:"spireG",t:"db",l:"server SVID",c:"b"}],badge:{db:["SVID","b"]},focus:["spireG","db"],
+{id:"dbsvid",ch:6,state:{pdp:null},e:[{f:"spireG",t:"db",l:"server SVID",c:"b"}],badge:{db:["SVID","b"]},focus:["spireG","db"],
  title:"The database has a workload identity too",
  body:"Postgres's server certificate is also an SVID (with a DNS name, so clients can verify the host), written to disk by spiffe-helper, which signals Postgres to reload when it rotates. Postgres requires client certificates and trusts the gcp.example bundle.",
  code:"# pg_hba.conf  (cert auth always verifies the client certificate)\nhostssl payments gw_role 10.0.0.0/8 cert map=spiffe"},
-{ch:6,e:[{f:"gw",t:"db",l:"mTLS + INSERT",c:"g"}],link:[{f:"gw",t:"db",c:"g"}],
+{id:"gwdb",ch:6,e:[{f:"gw",t:"db",l:"mTLS + INSERT",c:"g"}],link:[{f:"gw",t:"db",c:"g"}],
  title:"Gateway to Postgres, with its own identity",
  body:"The gateway connects using its own SVID, not the agent's and not a password. Postgres can't read the SPIFFE ID (a URI SAN) yet, so the gateway's SVID also carries a subject name, CN payments-gateway. pg_ident maps that name to a narrow role that can insert payments and do nothing else.",
  code:"# pg_ident.conf   (matches the certificate CN)\nspiffe  payments-gateway  gw_role\n\nINSERT INTO payments (creditor, amount, requested_by, acting_agent)\nVALUES ('ACME', 60000, 'alice', 'spiffe://aws.example/payments-agent');"},
-{ch:6,state:{db:"ok"},e:[{f:"db",t:"gw",l:"INSERT 0 1",c:"g"},{f:"gw",t:"agent",l:"201 Created",c:"g"}],
+{id:"done",ch:6,state:{db:"ok"},e:[{f:"db",t:"gw",l:"INSERT 0 1",c:"g"},{f:"gw",t:"agent",l:"201 Created",c:"g"}],
  title:"Done, in milliseconds",
  body:"The row records Alice as the requester and the agent as the actor, both taken from the verified token, so the database trusts the gateway's word for them. Authorization adds little latency (low milliseconds in a typical setup, illustrative) because attestation and token issuance happened ahead of time and the decision was local."},
-/* 8 When things change */
-{ch:7,state:{db:null},e:[{f:"caep",t:"pip",l:"session-revoked",c:"r",via:CAEPV}],badge:{pip:["alice: revoked","r"]},focus:["caep","pip"],
+/* 8 Alice withdraws the agent */
+{id:"wd",ch:7,state:{db:null},add:["app"],
+ e:[{f:"alice",t:"app",l:"remove payments-agent",c:"k",via:ALICEAPP,lo:[0,-14]},{f:"app",t:"spicedb",l:"DELETE relationship",c:"a"}],
+ title:"Alice withdraws the agent",
+ body:"Alice no longer wants the agent paying from this account. In her banking app she removes it. The app confirms she owns the account (asking SpiceDB with fully consistent data), then deletes one relationship tuple. The agent still holds its five-minute token, and nothing about that token has changed.",
+ code:"WriteRelationships\n  OPERATION_DELETE\n  account:ops-4411#delegate@agent:payments-agent"},
+{id:"zed",ch:7,
+ e:[{f:"spicedb",t:"app",l:"ZedToken",c:"a",lo:[-44,-4]},{f:"app",t:"db",l:"save with ops-4411",c:"k"}],badge:{db:["ZedToken","a"]},
+ title:"The write returns a ZedToken",
+ body:"SpiceDB replies with a ZedToken: an opaque marker for the data as of this write (Zanzibar calls it a zookie). The app saves it with the account. Any later check can hand it back to mean: answer from data at least this fresh. One nuance: the write and saving the token are two steps, so for a few milliseconds a check can still carry the previous token.",
+ code:'{ "writtenAt": { "token": "GhUKEzE3OTYx…" } }\n\nUPDATE accounts SET authz_token = \'GhUKEzE3OTYx…\'\n WHERE id = \'ops-4411\';'},
+{id:"snap",ch:7,focus:["spicedb"],
+ title:"Why an answer can be a few seconds old",
+ body:"To answer in a millisecond or two, SpiceDB caches results per snapshot of its data. With its fastest setting, minimize_latency, it rounds the current time down to a window (5 seconds by default) and answers from that snapshot, so many checks can share cached results. Most of the time that's harmless. Right after a change, the snapshot it picks can be from before the change.",
+ code:"(illustrative times, 5 s window)\n10:00:00.0  snapshot S1: agent may act ✓  (cached)\n10:00:03.2  Alice deletes → new revision, ZedToken Z\n10:00:04.0  check, minimize_latency → answers at S1 → ✓  stale\n10:00:05.x  next window → answers after the delete → ✗"},
+{id:"stale",ch:7,state:{spicedb:"warn",pdp:"ok"},
+ e:[{f:"agent",t:"gw",l:"POST /payments 500 (same token)",c:"g"},{f:"gw",t:"pdp",l:"authorize",c:"a"},{f:"pdp",t:"spicedb",l:"check · minimize_latency",c:"a",lo:[-104,-30]},{f:"spicedb",t:"pdp",l:"yes (stale)",c:"a",lo:[36,19]}],
+ title:"The naive check lets it through",
+ body:"One second after the withdrawal, the agent retries with its still-valid token. Every other check passes, and SpiceDB, asked for its fastest answer, replies from the snapshot before the deletion: yes. The payment would go out. Google's Zanzibar paper calls this class of bug the \"new enemy\" problem: an access check that doesn't respect the order of a permission change and what happens after it.",
+ code:"consistency: { minimizeLatency: true }\n→ HAS_PERMISSION   (answered at a snapshot before the delete)"},
+{id:"safe",ch:7,state:{spicedb:null,pdp:"deny",gw:"deny"},
+ e:[{f:"gw",t:"db",l:"ops-4411 + ZedToken",c:"g"},{f:"pdp",t:"spicedb",l:"check, with ZedToken Z",c:"a",lo:[-104,-30]},{f:"spicedb",t:"pdp",l:"no",c:"r",lo:[40,19]},{f:"pdp",t:"gw",l:"Deny",c:"r"}],
+ title:"Pass the ZedToken, and the change is seen",
+ body:"Now the gateway reads the account's ZedToken along with the account and passes it with the check. SpiceDB must answer from data at least as fresh as the deletion: newer data is fine, older is not. The answer is no, Cedar's forbid names the reason for the audit log, and the payment is refused.",
+ code:"consistency: { atLeastAsFresh: { token: \"GhUKEzE3OTYx…\" } }\n→ NO_PERMISSION\n\nforbid (principal, action, resource)\nwhen { !context.ownerAuthorized };\n→ Deny  (agent_authorization_withdrawn)"},
+{id:"levels",ch:7,state:{pdp:null,gw:null},
+ e:[{f:"agent",t:"as",l:"token exchange",c:"b"},{f:"as",t:"agent",l:"refused",c:"r"}],focus:["agent","as","spicedb"],
+ title:"Choose how fresh each check must be",
+ body:"The authorization server asks SpiceDB with fully consistent reads before issuing any token, so the agent gets nothing new. Each caller picks a level per check: the ZedToken for reads after a change (never behind that change), fully consistent where money moves or tokens are issued, and the fastest level only where a few seconds behind is acceptable.",
+ code:"minimize_latency    fastest; can be a few seconds behind\nat_least_as_fresh   no older than a ZedToken you hold\nfully_consistent    newest data; slowest\n\nreads after a change  → at_least_as_fresh(ZedToken)\npayments, new tokens  → fully_consistent"},
+/* 9 When things change */
+{id:"caep",ch:8,state:{db:null},badge:{db:["SVID","b"]},remove:["app"],e:[{f:"caep",t:"pip",l:"session-revoked",c:"r",via:CAEPV}],badge:{pip:["alice: revoked","r"]},focus:["caep","pip"],
  title:"Something changes mid-session",
  body:"Ten seconds later, risk detection flags Alice's session as hijacked (or HR ends her access). The identity provider emits a CAEP session-revoked event over the Shared Signals Framework. Pushed to subscribers, it can reach the caches within seconds: a design target to measure, not a guarantee of the spec."},
-{ch:7,e:[{f:"agent",t:"gw",l:"POST /payments 500 (same token)",c:"g"},{f:"gw",t:"pdp",l:"authorize",c:"a"},{f:"pdp",t:"gw",l:"Deny",c:"r"}],
+{id:"denied",ch:8,e:[{f:"agent",t:"gw",l:"POST /payments 500 (same token)",c:"g"},{f:"gw",t:"pdp",l:"authorize",c:"a"},{f:"pdp",t:"gw",l:"Deny",c:"r"}],
  state:{pdp:"deny",gw:"deny"},
  title:"The next request is denied, before the token expires",
  body:"The agent's token is still cryptographically valid for four more minutes. The 500 is within the delegation and the daily cap, so only revocation can stop it. The permit now fails (session isn't active), and a guarded forbid makes the reason explicit. Revocation doesn't wait for expiry.",
  code:'forbid (principal, action, resource)\nwhen { context.subject has session &&\n       context.subject.session == "revoked" };\n→ Deny  (revoked-session; permit also no longer matches)'},
-{ch:7,state:{pdp:null,gw:null},badge:{pip:null},e:[{f:"spAgent",t:"agent",lo:[0,50],l:"new SVID",c:"b"}],focus:["spAgent","agent"],
+{id:"rotate",ch:8,state:{pdp:null,gw:null},badge:{pip:null},e:[{f:"spAgent",t:"agent",lo:[0,50],l:"new SVID",c:"b"}],focus:["spAgent","agent"],
  title:"Credentials rotate on their own",
  body:"At half its lifetime, the agent's SVID is replaced with a new key and certificate, pushed over the Workload API. New connections use it with no restart, and tokens bound to the old certificate are simply exchanged again. Nobody files a ticket, and no long-lived secret sits on disk; where a helper writes key files (Postgres), they expire within the hour."},
-{ch:7,state:{spireA:"down"},badge:{spireA:["unreachable","s"]},focus:["spireA","as","idp","agent","gw","pdp","pip"],
+{id:"fail",ch:8,state:{spireA:"down"},badge:{spireA:["unreachable","s"]},focus:["spireA","as","idp","agent","gw","pdp","pip"],
  title:"When parts fail",
- body:"If the SPIRE server is unreachable, X.509-SVIDs keep working until expiry (at least half their hour). But new JWT-SVIDs and 5-minute delegated tokens need the SPIRE and authorization servers, so those must be highly available. Decisions are local, but if a partition outlasts a fact's budget, that fact is withheld, permits needing it can't match, and the request is denied."},
-{ch:7,state:{spireA:null},badge:{spireA:null},focus:"all",
+ body:"If the SPIRE server is unreachable, X.509-SVIDs keep working until expiry (at least half their hour). But new JWT-SVIDs and 5-minute delegated tokens need the SPIRE and authorization servers, so those must be highly available. Decisions are local, but if a partition outlasts a fact's budget, that fact is withheld, permits needing it can't match, and the request is denied. The same holds for SpiceDB: if the relationship check can't be answered, the request is refused."},
+{ch:8,state:{spireA:null},badge:{spireA:null},focus:"all",
  title:"The whole picture",
- body:"The cloud vouches for the machine. The kernel vouches for the workload. The identity provider vouches for the person. Delegation is narrowed to a single task, and every service-to-service hop is mutually authenticated. Each request is decided locally against fresh facts, and access is revoked within seconds of those facts changing."}
+ body:"The cloud vouches for the machine. The kernel vouches for the workload. The identity provider vouches for the person. Delegation is narrowed to a single task, and every service-to-service hop is mutually authenticated. Each request is decided locally against fresh facts and relationships checked as fresh as the call needs, and access ends within seconds of those facts changing."}
 ];
+
+/* ---------- parts: what is about to happen, then the steps, then a review ---------- */
+const PART=[
+ {intro:"Every access request is one sentence: who wants to do what, to which thing. We start with that sentence, then look at how it's usually secured today, and why that falls short.",
+  watch:["The three parts of the sentence: principal, action, resource","Why a stored password answers none of the questions that matter"],
+  calls:[["sentence","Every check answers one question about one sentence: should this be allowed, right now?"],["oldway","A shared password is a bearer secret: whoever copies it becomes the app, for months."],["goal","The goal: prove identity from facts, use short-lived credentials, decide each request when it's made."]],
+  take:"Keep the sentence in mind. Each part adds one piece of evidence to it."},
+ {intro:"Before any program on the machine can get an identity, the machine itself has to prove where it is. SPIRE asks the cloud for a signed fact instead of trusting anything installed on the box.",
+  watch:["Who signs the fact (AWS) and who checks it (the SPIRE server)","Why a copied document is no use later"],
+  calls:[["imds","The signed instance document comes from AWS, not from anything an admin typed in."],["nodeattest","The server checks AWS's signature and refuses a second agent for the same instance."],["nodesvid","The machine's identity is a certificate its SPIRE agent renews by itself."]],
+  take:"No password was installed. The cloud vouched for the machine."},
+ {intro:"Now one program on that machine asks who it is, without presenting any credential. The SPIRE agent works out the answer from the operating system.",
+  watch:["How the caller is identified with no secret: the kernel tells the SPIRE agent","What an X.509-SVID contains, and why its private key never leaves the host"],
+  calls:[["entries","Registration entries say which identity may be issued here, and to which process."],["wlattest","The kernel, not the caller, supplies the facts: user, binary path, hash."],["svid","The certificate lasts about an hour, rotates at half-life, and its key never leaves the host."]],
+  take:"Identity comes from where and how code runs, so there's nothing to steal from a config file."},
+ {intro:"Alice asks the agent to make a payment. The agent must act for her without becoming her. Watch it trade her broad token for a narrow one.",
+  watch:["Why the agent never forwards Alice's token","The two names in the new token: for whom (sub) and who is acting (act)","How the token is tied to the agent's certificate (cnf)"],
+  calls:[["noimperson","Forwarding Alice's token would let the agent do anything she can, until it expires."],["exchange","Token exchange presents Alice's token and the agent's own identity, and asks for one task."],["twonames","The result: two names, one task, five minutes, bound to the agent's certificate."]],
+  take:"Delegation narrows authority. It never copies it."},
+ {intro:"The agent in AWS has to reach a service in Google Cloud. Neither side can verify the other's certificates yet. Watch them federate, then authenticate each other on the connection.",
+  watch:["Federation shares the ability to verify, never to issue","Mutual TLS: both sides prove who they are","Authenticated is not the same as authorized"],
+  calls:[["federate","Each SPIRE server publishes its trust bundle and fetches the other's, so identities verify across clouds."],["mtls","Both sides show certificates and prove they hold the private keys."],["authnz","A valid certificate only proves a name; the gateway still checks that this name may call this route."],["verify","The token is checked locally, including that it's bound to this connection's certificate."]],
+  take:"Every hop is mutually authenticated, and the token works only for the workload it was issued to."},
+ {intro:"The gateway now asks: should this payment be allowed? A decision point beside it combines live facts, relationships, policy and history, typically in about a millisecond.",
+  watch:["Where each fact comes from, and how old it may be","A relationship check in SpiceDB, and a hint of why its freshness matters","Cedar for the rules, Dogwood for the history"],
+  calls:[["cache","Facts are streamed in ahead of time; each carries its age and a staleness budget."],["rel","Relationships (who owns the account, which agents the owner authorized) come from SpiceDB."],["cedar","Cedar: default deny, any matching forbid wins, the order of policies doesn't matter."],["dogwood","Dogwood adds rules over history, such as a 24-hour cap."]],
+  take:"Every input is local and has a known age, so the decision is fast and can be explained."},
+ {intro:"Allowed. The gateway writes the payment using its own identity: not the agent's, and not a password.",
+  watch:["How Postgres maps a certificate to a narrow role","What the payment row records"],
+  calls:[["dbsvid","Postgres has an SVID too, and accepts only client certificates."],["gwdb","The gateway logs in as itself, mapped to a role that can only insert payments."],["done","The row records the person and the agent, both taken from the verified token."]],
+  take:"Three identities, three proofs: person, agent, gateway. None is a stored password."},
+ {intro:"Alice changes her mind and withdraws the agent from her account. The agent still holds a valid five-minute token. We run its next call twice: once with a naive check, once passing a ZedToken.",
+  watch:["What SpiceDB returns when a relationship changes: a ZedToken","Why the fastest answer can still be the old one","How passing the ZedToken makes the next check see the change"],
+  calls:[["wd","Alice deleted one relationship tuple. The agent's token didn't change at all."],["zed","SpiceDB returned a ZedToken, saved with the account."],["stale","Asked for its fastest answer, SpiceDB used a snapshot from before the deletion, and the agent got through."],["safe","With the ZedToken, SpiceDB had to answer from data at least that fresh: refused."],["levels","Pick freshness per check: the ZedToken for reads after a change, fully consistent for money and new tokens."]],
+  take:"A permission change only takes effect as fast as the checks after it can see it. Keep the ZedToken and pass it on."},
+ {intro:"Something changes mid-session: risk systems flag Alice's session. Then we look at what keeps working when credentials rotate and parts fail.",
+  watch:["A pushed signal ending access before any token expires","Rotation with no restarts","What fails closed when a dependency is down"],
+  calls:[["caep","A CAEP event, pushed over the Shared Signals Framework, reaches the local cache in seconds."],["denied","The still-valid token is refused: the permit no longer matches."],["rotate","Certificates rotate on their own; tokens bound to the old one are simply exchanged again."],["fail","If a fact or the relationship store is unavailable, requests that need it are refused."]],
+  take:"Short-lived credentials limit the damage; pushed signals and fresh checks end it."}
+];
+S=(()=>{const out=[];CH.forEach((name,ci)=>{const P=PART[ci];
+ out.push({ch:ci,kind:"intro",focus:"all",title:`Part ${ci+1}: ${name}`,body:P.intro,list:P.watch});
+ S.filter(x=>x.ch===ci).forEach(x=>out.push(x));
+ out.push({ch:ci,kind:"review",focus:"all",title:`Review: ${name}`,body:"The key steps in this part. Select one to see it again.",calls:P.calls,take:P.take});
+});return out})();
+const IDX={};S.forEach((x,i)=>{if(x.id)IDX[x.id]=i});
+
+/* ---------- hover definitions (first mention per caption only) ---------- */
+const T=[
+ ["principal","Whoever is asking: a person, a service or an AI agent."],
+ ["SPIFFE","An open standard for naming workloads (SPIFFE IDs) and issuing them short-lived identity documents (SVIDs)."],
+ ["SPIRE","The reference implementation of SPIFFE: a server that signs identities, and an agent on each machine that hands them out."],
+ ["trust domain","The set of identities one SPIRE server signs, such as aws.example. Its CA certificates form the trust bundle."],
+ ["trust bundle","The CA certificates used to verify identities from one trust domain."],
+ ["IMDSv2","Version 2 of the EC2 instance metadata service. It requires a session token, which blocks most SSRF-based theft."],
+ ["SSRF","Server-side request forgery: tricking a server into making a request on an attacker's behalf."],
+ ["node SVID","The certificate a SPIRE agent gets for itself after proving which machine it runs on."],
+ ["selectors","Facts about a machine or process, such as a Unix user ID or an AWS tag, that registration entries match on."],
+ ["registration entries","Records on the SPIRE server saying which SPIFFE ID may be issued to which workload, matched by selectors."],
+ ["Workload API","A local Unix socket where a program asks the SPIRE agent for its identity, presenting no credential."],
+ ["X.509-SVID","A SPIFFE identity as an X.509 certificate. The SPIFFE ID is in the certificate's URI SAN."],
+ ["JWT-SVID","A SPIFFE identity as a short-lived signed JWT, for systems that only accept tokens."],
+ ["OpenID Connect","The standard sign-in protocol built on OAuth 2.0. The identity provider issues tokens saying who signed in."],
+ ["PKCE","Proof Key for Code Exchange: the app proves the one-time code is its own, so an intercepted code is useless."],
+ ["MFA","Multi-factor authentication: a second proof, such as approving a push on a phone."],
+ ["authorization server","The service that issues access tokens. Here it also performs token exchange."],
+ ["TLS 1.3","The current version of TLS, the protocol that encrypts and authenticates connections."],
+ ["JWKS","JSON Web Key Set: the public keys an issuer publishes so anyone can verify its tokens."],
+ ["cnf","The token's confirmation claim. Here it's the hash of the certificate the token is bound to."],
+ ["policy enforcement point","The component that actually allows or blocks the request (the PEP)."],
+ ["policy decision point","The component that evaluates policy and answers allow or deny (the PDP)."],
+ ["Cedar","Amazon's open-source policy language and engine: default deny, any matching forbid wins, policy order doesn't matter."],
+ ["Dogwood","AWS's open-source extension of Cedar, with rules over a recorded history of events."],
+ ["SpiceDB","An open-source database for relationships, modeled on Google's Zanzibar, built by AuthZed."],
+ ["Zanzibar","Google's 2019 paper on its global authorization system: permissions as relationships, with tokens that keep checks consistent."],
+ ["ZedToken","SpiceDB's opaque marker for the data as of a change. Zanzibar calls it a zookie."],
+ ["relationship tuple","One stored fact, written resource#relation@subject: account:ops-4411#delegate@agent:payments-agent."],
+ ["minimize_latency","SpiceDB's fastest consistency level: any recent cached snapshot will do, which can be seconds behind."],
+ ["fully consistent","Answer from the newest data, skipping the cache. Slowest; for checks that can't be even a few seconds behind."],
+ ["new enemy","Zanzibar's name for a check that ignores the order of a permission change and what happens after it."],
+ ["CAEP","Continuous Access Evaluation Profile: standard security events, such as session-revoked, sent between systems."],
+ ["Shared Signals Framework","The OpenID standard for sending signed security events between systems, by push or poll."],
+ ["spiffe-helper","A small SPIFFE tool that writes SVIDs to disk for programs that can't call the Workload API, and tells them to reload."],
+ ["pg_ident","Postgres's mapping from an authenticated name (here the certificate CN) to a database role."],
+ ["URI SAN","A subject alternative name of type URI in a certificate. SPIFFE puts the SPIFFE ID there."]
+];
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function decorate(text){
+ const hits=[];
+ T.forEach(([term,def])=>{const re=new RegExp("(^|[^A-Za-z0-9_-])("+term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")(?![A-Za-z0-9_])");
+  const m=re.exec(text);if(m){const at=m.index+m[1].length;hits.push([at,at+term.length,term,def])}});
+ hits.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
+ let out="",pos=0;
+ hits.forEach(([a,b,term,def])=>{if(a<pos)return;out+=escH(text.slice(pos,a))+`<button type="button" class="term" data-def="${escH(def)}">${escH(text.slice(a,b))}</button>`;pos=b});
+ return out+escH(text.slice(pos));
+}
 
 /* ---------- cumulative state ---------- */
 function stateAt(i){
@@ -514,22 +665,48 @@ const prog=$("prog");const ticks=[];const chapEls=[];
 CH.forEach((c,ci)=>{const ids=S.map((s,i)=>s.ch===ci?i:-1).filter(i=>i>=0);
  const d=document.createElement("div");d.className="chap";d.style.setProperty("--n",ids.length);
  const tk=document.createElement("div");tk.className="ticks";
- ids.forEach(i=>{const b=document.createElement("button");b.setAttribute("aria-label",`Step ${i+1}: ${S[i].title}`);b.title=S[i].title;b.onclick=()=>{go(i);};tk.appendChild(b);ticks[i]=b});
- const sp=document.createElement("span");sp.textContent=c;
+ ids.forEach(i=>{const b=document.createElement("button");const k=S[i].kind;b.dataset.k=k||"";
+  b.setAttribute("aria-label",k==="intro"?`Part ${ci+1} introduction`:k==="review"?`Part ${ci+1} review`:`Step ${i+1}: ${S[i].title}`);
+  b.title=k?(k==="intro"?"What's about to happen":"Review"):S[i].title;b.onclick=()=>{$("start").classList.add("gone");go(i);};tk.appendChild(b);ticks[i]=b});
+ const sp=document.createElement("span");sp.textContent=`${ci+1}. ${c}`;
  d.append(tk,sp);prog.appendChild(d);chapEls.push(d)});
 
 let cur=-1,capTimer=null;
+function stepNo(i){return S.slice(0,i+1).filter(x=>!x.kind).length}
+const NSTEPS=S.filter(x=>!x.kind).length;
 function caption(i){
  const s=S[i],box=$("capIn");
  box.classList.add("out");
  clearTimeout(capTimer);
  capTimer=setTimeout(()=>{
-  $("capKick").innerHTML=`<span class="dot"></span><span>Chapter ${s.ch+1} · ${CH[s.ch]}</span><span>· Step ${i+1} of ${S.length}</span>`;
-  $("capTitle").textContent=s.title;$("capBody").textContent=s.body;
+  hideTip();
+  const where=s.kind==="intro"?"What's about to happen":s.kind==="review"?"Review":`Step ${stepNo(i)} of ${NSTEPS}`;
+  $("capKick").innerHTML=`<span class="dot"></span><span>Part ${s.ch+1} of ${CH.length} · ${escH(CH[s.ch])}</span><span>· ${where}</span>`;
+  box.dataset.k=s.kind||"";
+  $("capTitle").textContent=s.title;
+  let h=decorate(s.body);
+  if(s.list)h+=`<span class="wl"><b>Watch for</b><ul>${s.list.map(x=>`<li>${decorate(x)}</li>`).join("")}</ul></span>`;
+  if(s.calls)h+=`<ol class="calls">${s.calls.map(([id,t],n)=>`<li><button type="button" data-go="${IDX[id]}"><span class="cn">${n+1}</span><span class="ct">${escH(t)}<small>Step ${stepNo(IDX[id])}: ${escH(S[IDX[id]].title)}</small></span></button></li>`).join("")}</ol>`;
+  if(s.take)h+=`<span class="take">${decorate(s.take)}</span>`;
+  $("capBody").innerHTML=h;
   const c=$("capCode");if(s.code){c.textContent=s.code;c.hidden=false}else c.hidden=true;
   box.classList.remove("out");
  },cur<0?0:260);
 }
+$("capBody").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){e.preventDefault();setPlay(false);go(+b.dataset.go)}});
+/* tooltip for terms */
+const tip=document.createElement("div");tip.className="tip";tip.setAttribute("role","tooltip");tip.id="termTip";tip.hidden=true;document.body.appendChild(tip);
+let tipFor=null,tipAt=0;
+function showTip(b){if(tipFor!==b)tipAt=performance.now();tipFor=b;tip.textContent=b.dataset.def;tip.hidden=false;b.setAttribute("aria-describedby","termTip");
+ const r=b.getBoundingClientRect(),w=Math.min(320,innerWidth-24);tip.style.maxWidth=w+"px";
+ const tr=tip.getBoundingClientRect();let x=Math.min(Math.max(12,r.left+r.width/2-tr.width/2),innerWidth-tr.width-12);
+ let y=r.top-tr.height-8;if(y<8)y=r.bottom+8;tip.style.left=x+"px";tip.style.top=y+"px"}
+function hideTip(){if(tipFor)tipFor.removeAttribute("aria-describedby");tipFor=null;tip.hidden=true}
+document.addEventListener("mouseover",e=>{const b=e.target.closest&&e.target.closest(".term");if(b&&matchMedia("(hover:hover)").matches)showTip(b)});
+document.addEventListener("mouseout",e=>{const b=e.target.closest&&e.target.closest(".term");if(b&&tipFor===b&&matchMedia("(hover:hover)").matches)hideTip()});
+document.addEventListener("focusin",e=>{const b=e.target.closest&&e.target.closest(".term");if(b)showTip(b);else if(tipFor)hideTip()});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".term");if(b){e.stopPropagation();if(tipFor===b&&!matchMedia("(hover:hover)").matches&&performance.now()-tipAt>400)hideTip();else showTip(b)}else if(tipFor&&!e.target.closest(".tip"))hideTip()});
+$("capIn").parentElement.addEventListener("scroll",hideTip,{passive:true});addEventListener("resize",hideTip);
 function go(i,instant){
  i=Math.max(0,Math.min(S.length-1,i));
  const s=S[i],st=stateAt(i);
@@ -553,14 +730,15 @@ function go(i,instant){
 /* ---------- playback ---------- */
 let playing=false,speed=1,timer=null;
 const speeds=[1,0.75,0.5,0.25];
-function durOf(i){const s=S[i];return(2600+s.body.length*21+(s.code?s.code.split("\n").length*400:0)+(s.e||[]).length*550)/speed}
+function durOf(i){const s=S[i];const extra=(s.list||[]).join(" ").length+(s.calls||[]).map(c=>c[1]).join(" ").length+(s.take||"").length;
+ return(2600+(s.body.length+extra)*21+(s.code?s.code.split("\n").length*400:0)+(s.e||[]).length*550+(s.kind?1500:0))/speed}
 function schedule(){clearTimeout(timer);if(!playing)return;
  timer=setTimeout(()=>{if(cur<S.length-1)go(cur+1);else setPlay(false)},durOf(cur))}
 function setPlay(p){playing=p;const b=$("play");b.textContent=p?"Pause":(cur>=S.length-1?"Replay":"Play");b.setAttribute("aria-label",p?"Pause":"Play");$("start").classList.add("gone");schedule()}
 $("play").onclick=()=>{if(!playing&&cur>=S.length-1){go(0);}setPlay(!playing)};
 $("startBtn").onclick=()=>{setPlay(true)};
-$("prev").onclick=()=>{go(cur-1)};
-$("next").onclick=()=>{go(cur+1)};
+$("prev").onclick=()=>{$("start").classList.add("gone");go(cur-1)};
+$("next").onclick=()=>{$("start").classList.add("gone");go(cur+1)};
 $("spd").onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];$("spd").textContent=speed+"×";$("spd").setAttribute("aria-label","Playback speed "+speed+"×");if(active.length)buildEdges(S[cur]);schedule()};
 /* opened from the slide deck: bigger type, Esc returns to the deck */
 const deckN=new URLSearchParams(location.search).get("deck");
@@ -568,6 +746,7 @@ if(deckN){document.body.classList.add("big");const bk=document.querySelector(".b
  addEventListener("keydown",e=>{if(e.key==="Escape")location.href=bk.href});
  document.querySelector(".hint").textContent="← → step · Space play/pause · Esc back to slides"}
 document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&tipFor){hideTip();e.stopImmediatePropagation();return}
  if(e.target.closest&&e.target.closest("input,textarea"))return;
  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();go(cur+1);$("start").classList.add("gone")}
  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();go(cur-1)}
