@@ -72,11 +72,6 @@ footer{border-top:1px solid var(--edge);padding:10px max(3vw,14px);display:flex;
 .cap .cbody .calls small{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--soft)}
 .cap .cbody .take{display:block;margin-top:14px;font-weight:700}
 .cap-in[data-k=intro] h2,.cap-in[data-k=review] h2{color:var(--ink)}
-.term{all:unset;cursor:help;border-bottom:1.5px dotted var(--soft);text-decoration:none}
-.term:hover,.term:focus-visible{border-bottom-color:var(--ink);background:var(--panel);border-radius:3px}
-.term:focus-visible{outline:2px solid var(--b);outline-offset:1px}
-.tip{position:fixed;z-index:80;background:var(--ink);color:var(--bg);font:500 14px/1.45 Figtree,system-ui,sans-serif;padding:9px 12px;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.2);pointer-events:none}
-.tip[hidden]{display:none}
 @media (max-width:760px){.chap span{display:none}.hint{display:none}.prog{order:-1;flex-basis:100%}footer{gap:8px}main{grid-template-rows:52% minmax(0,1fr)}.cap{min-height:0;overflow:auto;padding-top:12px}.cap pre{max-height:none}.cap h2{font-size:21px}.cap .cbody{font-size:15.5px}header h1{font-size:15px}}
 /* board */
 .zone rect{fill:var(--panel);stroke:var(--edge);stroke-width:1.5}
@@ -117,9 +112,11 @@ footer{border-top:1px solid var(--edge);padding:10px max(3vw,14px);display:flex;
 .edge .lp{fill:var(--bg)}
 .c-k .lp{stroke:var(--k)}.c-b .lp{stroke:var(--bl)}.c-g .lp{stroke:var(--gl)}.c-a .lp{stroke:var(--al)}.c-r .lp{stroke:var(--rl)}
 .edge text{fill:var(--ink)}
-.start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.start button{pointer-events:auto;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px 22px;border-radius:999px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.18);margin-top:180px}
-.start button::before{content:"";border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;pointer-events:none;padding:16px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.start-brief{max-width:540px;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+@media(max-width:700px){.start-brief ol li:nth-child(n+2){display:none}.start-brief{font-size:14px;padding:10px 12px}}
+.start>button{pointer-events:auto;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;padding:14px 22px;border-radius:999px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.18);margin-top:0}
+.start>button::before{content:"";border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
 .start.gone{display:none}
 body.big .cap h2{font-size:clamp(28px,3vw,44px)}
 body.big .cap .cbody{font-size:clamp(17px,1.5vw,23px);line-height:1.5}
@@ -127,6 +124,7 @@ body.big .cap pre{font-size:clamp(13px,1.05vw,16px)}
 body.big .kick{font-size:15px}
 @media (min-width:1100px){body.big main{grid-template-columns:minmax(0,1fr) clamp(420px,34vw,600px)}}
 </style>
+<script src="./glossary.js"></script>
 </head>
 <body>
 <div class="app">
@@ -147,13 +145,13 @@ body.big .kick{font-size:15px}
    </defs>
    <g id="zones"></g><g id="links"></g><g id="nodes"></g><g id="edges"></g>
   </svg>
-  <div class="start" id="start"><button id="startBtn">Play the walkthrough</button></div>
+  <div class="start" id="start"><div class="brief start-brief" role="note"><p class="bh"><b>Try it</b>One request, followed from an agent in AWS to a database in Google Cloud, in nine short parts.</p><ol><li>Select “Play”, or step with the arrow keys or the buttons below.</li><li>Each part opens with what's about to happen and ends with a review. Select a review point to jump back to that step.</li><li>Select any dotted term for its definition. Use the speed control to slow down.</li></ol><p class="bl"><b>Look for:</b> where each piece of evidence (identity, delegation, relationships, policy, history) is checked.</p></div><button id="startBtn">Play the walkthrough</button></div>
  </div>
  <section class="cap" aria-live="polite">
   <div class="cap-in" id="capIn">
    <div class="kick" id="capKick"></div>
    <h2 id="capTitle"></h2>
-   <div id="capBody" class="cbody"></div>
+   <div id="capBody" class="cbody" data-term-scope></div>
    <pre id="capCode" hidden></pre>
   </div>
  </section>
@@ -445,55 +443,7 @@ S=(()=>{const out=[];CH.forEach((name,ci)=>{const P=PART[ci];
 });return out})();
 const IDX={};S.forEach((x,i)=>{if(x.id)IDX[x.id]=i});
 
-/* ---------- hover definitions (first mention per caption only) ---------- */
-const T=[
- ["principal","Whoever is asking: a person, a service or an AI agent."],
- ["SPIFFE","An open standard for naming workloads (SPIFFE IDs) and issuing them short-lived identity documents (SVIDs)."],
- ["SPIRE","The reference implementation of SPIFFE: a server that signs identities, and an agent on each machine that hands them out."],
- ["trust domain","The set of identities one SPIRE server signs, such as aws.example. Its CA certificates form the trust bundle."],
- ["trust bundle","The CA certificates used to verify identities from one trust domain."],
- ["IMDSv2","Version 2 of the EC2 instance metadata service. It requires a session token, which blocks most SSRF-based theft."],
- ["SSRF","Server-side request forgery: tricking a server into making a request on an attacker's behalf."],
- ["node SVID","The certificate a SPIRE agent gets for itself after proving which machine it runs on."],
- ["selectors","Facts about a machine or process, such as a Unix user ID or an AWS tag, that registration entries match on."],
- ["registration entries","Records on the SPIRE server saying which SPIFFE ID may be issued to which workload, matched by selectors."],
- ["Workload API","A local Unix socket where a program asks the SPIRE agent for its identity, presenting no credential."],
- ["X.509-SVID","A SPIFFE identity as an X.509 certificate. The SPIFFE ID is in the certificate's URI SAN."],
- ["JWT-SVID","A SPIFFE identity as a short-lived signed JWT, for systems that only accept tokens."],
- ["OpenID Connect","The standard sign-in protocol built on OAuth 2.0. The identity provider issues tokens saying who signed in."],
- ["PKCE","Proof Key for Code Exchange: the app proves the one-time code is its own, so an intercepted code is useless."],
- ["MFA","Multi-factor authentication: a second proof, such as approving a push on a phone."],
- ["authorization server","The service that issues access tokens. Here it also performs token exchange."],
- ["TLS 1.3","The current version of TLS, the protocol that encrypts and authenticates connections."],
- ["JWKS","JSON Web Key Set: the public keys an issuer publishes so anyone can verify its tokens."],
- ["cnf","The token's confirmation claim. Here it's the hash of the certificate the token is bound to."],
- ["policy enforcement point","The component that actually allows or blocks the request (the PEP)."],
- ["policy decision point","The component that evaluates policy and answers allow or deny (the PDP)."],
- ["Cedar","Amazon's open-source policy language and engine: default deny, any matching forbid wins, policy order doesn't matter."],
- ["Dogwood","AWS's open-source extension of Cedar, with rules over a recorded history of events."],
- ["SpiceDB","An open-source database for relationships, modeled on Google's Zanzibar, built by AuthZed."],
- ["Zanzibar","Google's 2019 paper on its global authorization system: permissions as relationships, with tokens that keep checks consistent."],
- ["ZedToken","SpiceDB's opaque marker for the data as of a change. Zanzibar calls it a zookie."],
- ["relationship tuple","One stored fact, written resource#relation@subject: account:ops-4411#delegate@agent:payments-agent."],
- ["minimize_latency","SpiceDB's fastest consistency level: any recent cached snapshot will do, which can be seconds behind."],
- ["fully consistent","Answer from the newest data, skipping the cache. Slowest; for checks that can't be even a few seconds behind."],
- ["new enemy","Zanzibar's name for a check that ignores the order of a permission change and what happens after it."],
- ["CAEP","Continuous Access Evaluation Profile: standard security events, such as session-revoked, sent between systems."],
- ["Shared Signals Framework","The OpenID standard for sending signed security events between systems, by push or poll."],
- ["spiffe-helper","A small SPIFFE tool that writes SVIDs to disk for programs that can't call the Workload API, and tells them to reload."],
- ["pg_ident","Postgres's mapping from an authenticated name (here the certificate CN) to a database role."],
- ["URI SAN","A subject alternative name of type URI in a certificate. SPIFFE puts the SPIFFE ID there."]
-];
 const escH=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function decorate(text){
- const hits=[];
- T.forEach(([term,def])=>{const re=new RegExp("(^|[^A-Za-z0-9_-])("+term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")(?![A-Za-z0-9_])");
-  const m=re.exec(text);if(m){const at=m.index+m[1].length;hits.push([at,at+term.length,term,def])}});
- hits.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
- let out="",pos=0;
- hits.forEach(([a,b,term,def])=>{if(a<pos)return;out+=escH(text.slice(pos,a))+`<button type="button" class="term" data-def="${escH(def)}">${escH(text.slice(a,b))}</button>`;pos=b});
- return out+escH(text.slice(pos));
-}
 
 /* ---------- cumulative state ---------- */
 function stateAt(i){
@@ -679,34 +629,22 @@ function caption(i){
  box.classList.add("out");
  clearTimeout(capTimer);
  capTimer=setTimeout(()=>{
-  hideTip();
+  if(window.Terms)Terms.hide();
   const where=s.kind==="intro"?"What's about to happen":s.kind==="review"?"Review":`Step ${stepNo(i)} of ${NSTEPS}`;
   $("capKick").innerHTML=`<span class="dot"></span><span>Part ${s.ch+1} of ${CH.length} · ${escH(CH[s.ch])}</span><span>· ${where}</span>`;
   box.dataset.k=s.kind||"";
   $("capTitle").textContent=s.title;
-  let h=decorate(s.body);
-  if(s.list)h+=`<span class="wl"><b>Watch for</b><ul>${s.list.map(x=>`<li>${decorate(x)}</li>`).join("")}</ul></span>`;
+  let h=escH(s.body);
+  if(s.list)h+=`<span class="wl"><b>Watch for</b><ul>${s.list.map(x=>`<li>${escH(x)}</li>`).join("")}</ul></span>`;
   if(s.calls)h+=`<ol class="calls">${s.calls.map(([id,t],n)=>`<li><button type="button" data-go="${IDX[id]}"><span class="cn">${n+1}</span><span class="ct">${escH(t)}<small>Step ${stepNo(IDX[id])}: ${escH(S[IDX[id]].title)}</small></span></button></li>`).join("")}</ol>`;
-  if(s.take)h+=`<span class="take">${decorate(s.take)}</span>`;
-  $("capBody").innerHTML=h;
+  if(s.take)h+=`<span class="take">${escH(s.take)}</span>`;
+  $("capBody").innerHTML=h;if(window.Terms)Terms.decorate($("capBody"));
   const c=$("capCode");if(s.code){c.textContent=s.code;c.hidden=false}else c.hidden=true;
   box.classList.remove("out");
  },cur<0?0:260);
 }
 $("capBody").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){e.preventDefault();setPlay(false);go(+b.dataset.go)}});
-/* tooltip for terms */
-const tip=document.createElement("div");tip.className="tip";tip.setAttribute("role","tooltip");tip.id="termTip";tip.hidden=true;document.body.appendChild(tip);
-let tipFor=null,tipAt=0;
-function showTip(b){if(tipFor!==b)tipAt=performance.now();tipFor=b;tip.textContent=b.dataset.def;tip.hidden=false;b.setAttribute("aria-describedby","termTip");
- const r=b.getBoundingClientRect(),w=Math.min(320,innerWidth-24);tip.style.maxWidth=w+"px";
- const tr=tip.getBoundingClientRect();let x=Math.min(Math.max(12,r.left+r.width/2-tr.width/2),innerWidth-tr.width-12);
- let y=r.top-tr.height-8;if(y<8)y=r.bottom+8;tip.style.left=x+"px";tip.style.top=y+"px"}
-function hideTip(){if(tipFor)tipFor.removeAttribute("aria-describedby");tipFor=null;tip.hidden=true}
-document.addEventListener("mouseover",e=>{const b=e.target.closest&&e.target.closest(".term");if(b&&matchMedia("(hover:hover)").matches)showTip(b)});
-document.addEventListener("mouseout",e=>{const b=e.target.closest&&e.target.closest(".term");if(b&&tipFor===b&&matchMedia("(hover:hover)").matches)hideTip()});
-document.addEventListener("focusin",e=>{const b=e.target.closest&&e.target.closest(".term");if(b)showTip(b);else if(tipFor)hideTip()});
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".term");if(b){e.stopPropagation();if(tipFor===b&&!matchMedia("(hover:hover)").matches&&performance.now()-tipAt>400)hideTip();else showTip(b)}else if(tipFor&&!e.target.closest(".tip"))hideTip()});
-$("capIn").parentElement.addEventListener("scroll",hideTip,{passive:true});addEventListener("resize",hideTip);
+
 function go(i,instant){
  i=Math.max(0,Math.min(S.length-1,i));
  const s=S[i],st=stateAt(i);
@@ -746,7 +684,6 @@ if(deckN){document.body.classList.add("big");const bk=document.querySelector(".b
  addEventListener("keydown",e=>{if(e.key==="Escape")location.href=bk.href});
  document.querySelector(".hint").textContent="← → step · Space play/pause · Esc back to slides"}
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"&&tipFor){hideTip();e.stopImmediatePropagation();return}
  if(e.target.closest&&e.target.closest("input,textarea"))return;
  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();go(cur+1);$("start").classList.add("gone")}
  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();go(cur-1)}
@@ -764,5 +701,6 @@ if(m)$("start").classList.add("gone");
 requestAnimationFrame(frame);
 })();
 </script>
+<script src="./terms.js"></script>
 </body>
 </html>

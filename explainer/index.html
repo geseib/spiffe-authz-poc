@@ -69,11 +69,6 @@ details.deep summary{cursor:pointer;font-weight:700;min-height:32px;list-style-p
 details.deep[open] summary{margin-bottom:6px}
 details.deep li{margin-bottom:6px}
 .analogy{background:var(--panel);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:15.5px}
-.term{all:unset;cursor:help;border-bottom:1.5px dotted currentColor;text-decoration:none;color:inherit;font:inherit}
-.term:hover,.term[aria-expanded=true]{background:var(--panel);border-bottom-style:solid}
-.term:focus-visible{outline:3px solid var(--b);outline-offset:2px;border-radius:2px}
-.tip{position:absolute;z-index:90;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.tip .say{opacity:.75;font-size:12.5px}.tip .d{display:block;margin-top:3px}.tip .more{display:inline-block;margin-top:6px;color:inherit;font-weight:700;font-size:12.5px;opacity:.85}
 .gl-fab{position:fixed;right:16px;bottom:16px;z-index:80;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 16px;min-height:44px;font:600 14px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.12);cursor:pointer}
 .gl-fab:hover{background:var(--panel)}
 @media(max-width:600px){.gl-fab{padding:8px 13px;min-height:40px;font-size:13px;right:10px;bottom:10px}}
@@ -288,6 +283,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 .dk-stat .k .ic,.dk-table .ic{display:inline-block;vertical-align:-10px;width:44px;height:44px;margin:0 14px 0 0}
 .dk-stat .k .ic{width:38px;height:38px;vertical-align:-9px;color:#5b6170}
 </style>
+<script src="./glossary.js"></script>
 </head>
 <body>
 <script src="./site.js" data-page="read-v2"></script>
@@ -327,6 +323,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 <p class="recall">This walkthrough covers principal, action and resource in full, plus two pieces of context: who the agent acts for, and what it already did. Environment and task scoping are where this goes next.</p>
 </div>
 <div class="fig" data-predict="Allow|Deny|Allowed or denied?">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Four requests, each split into the access sentence: principal, action, resource and context.</p><ol><li>Pick one of the four tabs (it opens on “An agent, wrong route”).</li><li>Predict Allow or Deny with the buttons under the sentence.</li><li>Read the verdict and the reason under it.</li></ol><p class="bl"><b>Look for:</b> the two agent tabs. Same agent, same person, same valid identity; only the route differs, and so does the answer.</p></div>
 <div class="tabs" role="tablist" id="caseTabs"></div>
 <div class="sent" id="sent"></div>
 <div class="verdict" id="caseVerdict"></div>
@@ -380,6 +377,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 </details>
 </div>
 <div class="fig">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>First, two copies of the same request: one carries a bearer token, the other proof of possession. Below them, four credentials a thief might copy.</p><ol><li>Select “Replay both copies”.</li><li>Pick each of the four credentials and read what a copy is worth.</li><li>Optional: open the side-by-side table.</li></ol><p class="bl"><b>Look for:</b> every copy that fails needs a private key the thief never had.</p></div>
 <h3 style="margin-top:0">What a thief sees on the wire</h3>
 <div class="wire">
 <div class="wcol"><div class="wh">Bearer token</div><pre class="json">GET /balance
@@ -418,6 +416,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Three tokens in real format, with fake signatures. A JWT is three parts separated by dots: header, payload and signature.</p><ol><li>Pick a token type with the tabs.</li><li>Select a coloured part to decode it.</li><li>Select “Tamper”, then compare the verdict.</li></ol><p class="bl"><b>Look for:</b> anyone can read a JWT, but change one character and the signature no longer matches.</p></div>
 <div class="tabs" role="tablist" id="jwtTabs"></div>
 <div class="jwt" id="jwt"></div>
 <div class="btns"><button class="btn ghost" id="tamper" aria-pressed="false">Tamper: change sub to &quot;bob&quot;</button></div>
@@ -446,6 +445,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig" style="--c:var(--k)">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Two flows: a person signing in, and an agent acting for that person.</p><ol><li>Start with “A person signs in” and read the steps in order.</li><li>Switch to “An agent acts for a person”.</li><li>Compare the token each flow ends with.</li></ol><p class="bl"><b>Look for:</b> the agent&#x27;s token keeps sub = alice and adds act naming the agent: two names, one narrow task.</p></div>
 <div class="tabs" role="tablist" id="oauthTabs"></div>
 <ol class="steps" id="oauthSteps"></ol>
 <pre class="json" id="oauthTok"></pre>
@@ -511,6 +511,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig" style="--c:var(--b)">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Three processes on one machine ask the local SPIRE agent for an identity. None presents a password.</p><ol><li>Pick “Web app”, then “Payments agent”.</li><li>Then pick “Unknown process”.</li><li>For each, follow what the agent checks and what it issues.</li></ol><p class="bl"><b>Look for:</b> the unknown process gets no identity, so it can&#x27;t open mutual TLS to anything.</p></div>
 <div class="btns" id="whoBtns"></div>
 <div class="flow" id="idFlow"></div>
 <div id="idCard"></div>
@@ -569,6 +570,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig" data-predict="Connected|Refused|Will Postgres let it in?" style="--c:var(--g)">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Four callers try to log in to Postgres.</p><ol><li>Pick a caller.</li><li>Predict Connected or Refused.</li><li>Read the handshake and the note under the verdict.</li></ol><p class="bl"><b>Look for:</b> the payments agent has a valid certificate and is still refused. A valid identity is necessary, not sufficient.</p></div>
 <div class="btns" id="mtlsBtns"></div>
 <div class="lanes" id="lanes"></div>
 <div class="verdict" id="mtlsVerdict"></div>
@@ -596,6 +598,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig" data-predict="Allow|Deny|Your call?" style="--c:var(--a)">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>A small Cedar policy set, and a request you build from three menus.</p><ol><li>Start with a preset, or choose “Who”, “Wants to” and “On account” yourself.</li><li>Predict Allow or Deny.</li><li>Read which rules matched. Then select “Shuffle the rules” and try again.</li></ol><p class="bl"><b>Look for:</b> Carol approving her own account: a permit matches, a forbid matches too, and forbid wins. Shuffling never changes an answer.</p></div>
 <div class="ctl">
 <div><label for="cP">Who</label><select id="cP"></select></div>
 <div><label for="cA">Wants to</label><select id="cA"></select></div>
@@ -626,6 +629,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig" data-predict="Allow|Deny|What will the gateway say?" style="--c:var(--r)">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>A timeline of what one agent and one approver did. Dogwood decides each request using that history.</p><ol><li>Select “Next event” to move along the timeline.</li><li>Before each decision, predict what the gateway will say.</li><li>Watch the gateway&#x27;s record change as events happen.</li></ol><p class="bl"><b>Look for:</b> the same payment is denied before Dana&#x27;s approval and allowed after it, while 61,000 fails because the approval was for 60,000.</p></div>
 <ul class="tl" id="tl"></ul>
 <div class="btns"><button class="btn ghost" id="dPrev">Back</button><button class="btn" id="dNext">Next event</button><button class="btn ghost" id="dReset">Restart</button></div>
 <div class="two">
@@ -667,6 +671,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Six things that can break, from the signing server to a bad policy push.</p><ol><li>Pick a failure.</li><li>Read what the POC does today, then what production adds.</li></ol><p class="bl"><b>Look for:</b> most failures leave decisions running on cached keys, facts and policy; anything that can&#x27;t be answered safely fails closed.</p></div>
 <div class="tabs" role="tablist" id="scTabs"></div>
 <div id="scBody"></div>
 </div>
@@ -717,6 +722,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>One decision needs facts from several systems. Here are three ways to get them.</p><ol><li>Pick each approach in turn.</li><li>Compare the total wait in the bars and the note under them.</li></ol><p class="bl"><b>Look for:</b> asking one system after another takes 165 ms and any outage blocks the decision; a local view answers in well under a millisecond. Its cost, staleness, is the next chapter.</p></div>
 <div class="tabs" role="tablist" id="latTabs"></div>
 <div class="bars" id="latBars"></div>
 <p class="figcap" id="latCap"></p>
@@ -744,6 +750,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 
 </div>
 <div class="fig">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>A local copy of the facts, and a staleness budget for each action.</p><ol><li>Drag the slider to let the copy fall further behind.</li><li>Watch the “Result now” column.</li><li>Then select “Cut the link to source systems”.</li></ol><p class="bl"><b>Look for:</b> payments are refused first, because their budget is tightest; revocations have their own fast lane; nothing quietly decides with facts that are too old.</p></div>
 <label for="lag">How far behind is the local copy? <span id="lagTxt" class="mono"></span></label>
 <input type="range" id="lag" min="0" max="7" step="1" value="1">
 <div class="btns"><button class="btn ghost" id="cut" aria-pressed="false">Cut the link to source systems</button></div>
@@ -774,6 +781,7 @@ DPoP: &lt;signature over GET /balance at 10:04:07&gt;</pre><div class="wout" dat
 </details>
 </div>
 <div class="fig">
+<div class="brief" role="note"><p class="bh"><b>Try it</b>Four situations where old and new systems meet during a migration.</p><ol><li>Pick a scenario.</li><li>Follow the flow, then read the facts table under it.</li></ol><p class="bl"><b>Look for:</b> callers don&#x27;t change when the backend migrates, and a secrets-service outage doesn&#x27;t stop work while current leases last.</p></div>
 <div class="tabs" role="tablist" id="brTabs"></div>
 <div class="flow" id="brFlow"></div>
 <div class="scroll" style="margin-top:12px"><table class="ctab"><tbody id="brFacts"></tbody></table></div>
@@ -1085,131 +1093,10 @@ const R=[["var(--k)","The goal","Every decision is principal, action, resource a
 $("#recapRows").innerHTML=R.map(r=>`<div class="rrow"><span class="dot" style="--c:${r[0]}"></span><div><b>${esc(r[1])}</b><p>${esc(r[2])}</p></div></div>`).join("");
 /* ---------- glossary: one source for the table, the drawer and inline definitions ---------- */
 /* [term, say it, short definition (≈20 words), [spellings to match in prose]] */
-const G=[
-["ABAC / RBAC / ReBAC","","Access decided by attributes / by roles / by relationships between people and things",["RBAC","ABAC","ReBAC"]],
-["Attestation","","Proving facts about a machine or program from evidence (cloud-signed documents, the kernel), not from a password",["attestation","attests","attested"]],
-["Audience (aud)","","Who a token is meant for. A service rejects tokens addressed to someone else",["audience"]],
-["AuthN / AuthZ","auth-en, auth-zee","Authentication (who are you) and authorization (what may you do)",["AuthN","AuthZ"]],
-["Bearer token","","Usable by whoever holds it, like cash",["bearer token","bearer tokens","bearer"]],
-["CA (certificate authority)","","The signer whose public certificate others trust to vouch for certificates it issued",["certificate authority","CA"]],
-["CAEP / SSF","kayp","OpenID push standards: the Shared Signals Framework carries events like CAEP session-revoked between systems",["CAEP","SSF","Shared Signals"]],
-["Claim","","One statement inside a token, like sub = alice or exp = a time",["claim","claims"]],
-["CMDB","","Configuration management database: the inventory of systems, owners and environments",["CMDB"]],
-["CN / SAN","","Certificate name fields: common name, and subject alternative names (DNS names, or a SPIFFE ID URI)",["CN","SAN"]],
-["Code flow","","OAuth authorization code flow: the browser gets a one-time code, the app swaps it for tokens",["code flow"]],
-["Confused deputy","","A trusted program tricked into misusing its power for someone else",["confused deputy"]],
-["Decision point (PDP)","","The component that evaluates policy and answers allow or deny",["decision point","PDP"]],
-["Dogwood","","AWS's open-source extension of Cedar with rules over recorded history and time windows",["Dogwood"]],
-["DPoP","dee-pop","OAuth proof of possession: each request is signed with a key the token is bound to (RFC 9449)",["DPoP"]],
-["Enforcement point (PEP)","","The component in the request path that asks for a decision and enforces it",["enforcement point","PEP"]],
-["Entitlement","","A permission a person or workload is supposed to have, by job, approval or relationship",["entitlement","entitlements","entitled"]],
-["Entity","","In Cedar, a typed object (user, account, agent) with attributes and parent groups",["entity","entities"]],
-["Fail closed / fail static","","On missing data: deny (closed), or keep using the last known good value (static)",["fail closed","fails closed","fail static"]],
-["Federation","","Two trust domains agreeing to verify each other's identities, without sharing a signer",["federation","federate","federated"]],
-["Hedged request","","Send a backup request if the first is slow; take whichever answers first",["hedged request","hedged requests","hedge"]],
-["Hot path","","The steps every request must go through; anything slow here slows everything",["hot path"]],
-["IAM","i-am","Identity and access management: authentication plus authorization, and the processes around them",["IAM"]],
-["IdP","","Identity provider: the service that signs people in (Okta, Entra ID, ADFS)",["identity provider","IdP"]],
-["IGA / PAM","","Identity governance (who should have what, reviews) / privileged access management (admin access)",["IGA","PAM"]],
-["IMDS","","Instance metadata service: a VM asks it for its identity document and temporary credentials. Use IMDSv2",["IMDSv2","IMDS"]],
-["Issuer (iss)","","Who signed a token; verifiers only trust issuers they know",["issuer"]],
-["JWKS / kid","jay-wicks","A JSON list of an issuer's public keys; kid picks which key signed a token",["JWKS","kid"]],
-["JWS / JWE / JWK","","Signed token / encrypted token / a key, all from the JOSE family",["JWS","JWE","JWK","JOSE"]],
-["JWT","jot","JSON Web Token: a signed, readable note of claims",["JWT","JWTs"]],
-["MDM / EDR","","Device management and endpoint detection: is this laptop managed and healthy?",["MDM","EDR"]],
-["MFA","","Multi-factor authentication: two or more different kinds of proof",["MFA"]],
-["mTLS","","Mutual TLS: both client and server present certificates",["mTLS","mutual TLS"]],
-["Node attestation","","SPIRE proving which machine an agent runs on, before issuing anything",["node attestation"]],
-["OAuth","oh-auth","Delegation: limited, short-lived permission to act for someone",["OAuth"]],
-["OIDC","","OpenID Connect: OAuth plus an ID token for login",["OIDC","OpenID Connect"]],
-["PIP","","Policy information point: where a decision's facts come from",["PIP"]],
-["PKCE","pixy","Proof Key for Code Exchange: protects the OAuth code flow",["PKCE"]],
-["Principal","","Whoever is asking: a person, a service or an agent",["principal"]],
-["Proof of possession","","A credential that only works with a private key the holder proves it has; a copy alone is useless",["proof of possession","proof-of-possession"]],
-["Registration entry","","SPIRE's rule: which SPIFFE ID may be issued to which process, matched by selectors",["registration entry","registration entries"]],
-["SAML","sam-ul","Older XML-based single sign-on",["SAML"]],
-["Schema","","Cedar's declared entity types and attributes; policies are checked against it",["schema"]],
-["Scope","","A coarse OAuth permission label like payments:write",["scope","scopes"]],
-["Sidecar","","A helper process deployed next to a service, sharing its host or pod",["sidecar"]],
-["SigV4","sig-vee-four","AWS's request signing: each API call is signed with the session's secret key",["SigV4"]],
-["SoD","","Segregation of duties: the same person can't both request and approve",["SoD","segregation of duties"]],
-["SpiceDB","spice-D-B","An open-source database for relationships (who owns what, which agents may act where), modeled on Google's Zanzibar; built by AuthZed",["SpiceDB"]],
-["SPIFFE","spiffy","The standard for workload identity",["SPIFFE"]],
-["SPIFFE ID","","A workload's name as a URI, like spiffe://aws.example/payments-agent",["SPIFFE ID","SPIFFE IDs"]],
-["SPIRE","","The software that attests workloads and issues SPIFFE identities",["SPIRE"]],
-["Staleness budget","","How old a fact may be before a decision that depends on it must stop trusting it",["staleness budget","staleness budgets"]],
-["STS / token service","","Security token service: exchanges one credential for a narrower, shorter-lived one",["token service","STS"]],
-["SVID","","SPIFFE Verifiable Identity Document: a short-lived X.509 certificate or JWT carrying a SPIFFE ID",["SVID","SVIDs","X.509-SVID","JWT-SVID"]],
-["Token exchange","","Trading a credential for a shorter-lived, narrower one (RFC 8693)",["token exchange"]],
-["TPM / HSM","","Hardware that keeps private keys inside a chip so they can't be copied out",["TPM","HSM"]],
-["Trust bundle","","A trust domain's public CA certificates; what verifiers trust",["trust bundle","trust bundles","bundle"]],
-["Trust domain","","One SPIFFE naming and signing boundary, like aws.example, with its own CA",["trust domain","trust domains"]],
-["UEBA / SIEM","","Behaviour analytics that flag unusual activity / the security log platform that collects it",["UEBA","SIEM"]],
-["WIMSE","","IETF working group drafting workload identity standards, informed by SPIFFE",["WIMSE"]],
-["WIT / WPT","","WIMSE workload identity token (key-bound) and the per-request proof that goes with it",["WIT","WPT"]],
-["Workload","","Any running software that needs an identity: a service, job, container or agent",["workload","workloads"]],
-["Workload API","","The local SPIRE agent socket where a process asks for its identity",["Workload API"]],
-["X.509 certificate","","The standard certificate format: a public key, a name and a signer, with expiry",["X.509"]],
-["Zanzibar","","Google's 2019 paper on its global authorization system: permissions stored as relationships, kept consistent with zookies",["Zanzibar"]],
-["ZedToken","","SpiceDB's marker for the data as of a change. Passing it back makes later checks at least that fresh (Zanzibar calls it a zookie)",["ZedToken","ZedTokens","zookie"]],
-];
+const G=window.GLOSSARY;
 G.sort((a,b)=>a[0].localeCompare(b[0]));
 G.forEach((g,i)=>{g.id="g-"+g[0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")});
 $("#gloss").innerHTML=G.map(g=>`<tr id="${g.id}"><td data-l="Term"><b>${esc(g[0])}</b></td><td data-l="Say it">${esc(g[1])}</td><td data-l="Means">${esc(g[2])}</td></tr>`).join("");
-
-/* ---------- inline definitions: first use per chapter, prose only ---------- */
-(function(){
- const alias=[];G.forEach((g,gi)=>g[3].forEach(a=>alias.push([a,gi])));
- alias.sort((x,y)=>y[0].length-x[0].length);
- const ci=new Set(["claim","claims","principal","audience","issuer","scope","scopes","schema","entity","entities","entitlement","entitlements","entitled","bundle","attestation","attests","attested","sidecar","hedge","bearer"]);
- const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
- const re=new RegExp("(?<![\\w/.:-])("+alias.map(a=>reEsc(a[0])).join("|")+")(?![\\w-])","gi");
- const bold=el=>{const ids=new Set();el.querySelectorAll("p b, p strong, li b, li strong").forEach(x=>{if(x.closest("details,aside,.fig"))return;const k=x.textContent.trim();alias.forEach(([a,gi])=>{if(new RegExp("(^|\\W)"+reEsc(a)+"(\\W|$)",ci.has(a.toLowerCase())?"i":"").test(k))ids.add(gi)})});return ids};
- const lookup=w=>{for(const [a,gi] of alias){if(a===w)return gi;if(ci.has(a.toLowerCase())&&a.toLowerCase()===w.toLowerCase())return gi}return -1};
- const SKIP="code,pre,b,strong,a,button,select,label,h1,h2,h3,h4,details,aside,.fig,table,.ctab,.chhead,.term,.tip,svg,.journey";
- let n=0;
- document.querySelectorAll("section.ch").forEach(sec=>{
-  if(sec.id==="recap")return;
-  const used=bold(sec);
-  sec.querySelectorAll("p, li, .analogy").forEach(el=>{
-   if(el.closest(SKIP))return;
-   let inPara=0;
-   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest(SKIP)||t.parentElement.closest(".term")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-   const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-   nodes.forEach(t=>{
-    if(inPara>=3)return;
-    const txt=t.nodeValue;re.lastIndex=0;let m,last=0;const frag=document.createDocumentFragment();let changed=false;
-    while((m=re.exec(txt))&&inPara<3){
-     const gi=lookup(m[1]);if(gi<0||used.has(gi))continue;
-     used.add(gi);inPara++;changed=true;
-     frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
-     const b=document.createElement("button");b.type="button";b.className="term";b.dataset.g=gi;b.textContent=m[1];
-     frag.appendChild(b);last=m.index+m[1].length;n++;
-    }
-    if(changed){frag.appendChild(document.createTextNode(txt.slice(last)));t.parentNode.replaceChild(frag,t)}
-   });
-  });
- });
- /* one shared popover */
- const tip=document.createElement("div");tip.className="tip";tip.id="termTip";tip.setAttribute("role","tooltip");tip.hidden=true;document.body.appendChild(tip);
- let cur=null,hideT=null,shownAt=0;
- const place=b=>{const r=b.getBoundingClientRect();tip.style.left="0px";tip.style.top="0px";tip.hidden=false;
-  const w=tip.offsetWidth,h=tip.offsetHeight;let x=r.left+r.width/2-w/2;x=Math.max(8,Math.min(innerWidth-w-8,x));
-  let y=r.bottom+8;if(y+h>innerHeight-8)y=r.top-h-8;tip.style.left=(x+scrollX)+"px";tip.style.top=(y+scrollY)+"px"};
- const show=b=>{clearTimeout(hideT);shownAt=performance.now();if(cur&&cur!==b)cur.removeAttribute("aria-describedby");cur=b;const g=G[+b.dataset.g];
-  tip.innerHTML=`<b>${esc(g[0])}</b>${g[1]?` <span class="say">say “${esc(g[1])}”</span>`:""}<span class="d">${esc(g[2])}.</span><a href="#${g.id}" class="more" data-open-gloss="${g.id}">Glossary</a>`;
-  b.setAttribute("aria-describedby","termTip");b.setAttribute("aria-expanded","true");place(b)};
- const hide=()=>{if(cur){cur.removeAttribute("aria-describedby");cur.setAttribute("aria-expanded","false")}cur=null;tip.hidden=true};
- const later=()=>{clearTimeout(hideT);hideT=setTimeout(hide,180)};
- document.addEventListener("mouseover",e=>{const b=e.target.closest(".term");if(b)show(b);else if(e.target.closest(".tip"))clearTimeout(hideT)});
- let lastTouch=-1e9;document.addEventListener("touchstart",()=>{lastTouch=performance.now()},{passive:true,capture:true});
- document.addEventListener("mouseout",e=>{if(performance.now()-lastTouch<1000)return;if(e.target.closest(".term")||e.target.closest(".tip"))later()});
- document.addEventListener("focusin",e=>{const b=e.target.closest(".term");if(b)show(b);else if(!e.target.closest(".tip"))hide()});
- document.addEventListener("click",e=>{const b=e.target.closest(".term");if(b){e.preventDefault();if(cur===b&&!tip.hidden&&performance.now()-shownAt>450)hide();else show(b);return}if(!e.target.closest(".tip"))hide()});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!tip.hidden){hide()}});
- addEventListener("scroll",()=>{if(cur)place(cur)},{passive:true});addEventListener("resize",()=>{if(cur)place(cur)});
- window.__termCount=n;
-})();
 
 /* ---------- glossary drawer, reachable from anywhere ---------- */
 (function(){
@@ -1667,5 +1554,6 @@ addEventListener('hashchange', fromHash); fromHash();
 </script>
 
 <script src="./learn.js"></script>
+<script src="./terms.js"></script>
 </body>
 </html>

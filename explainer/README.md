@@ -9,3 +9,6 @@ Static, self-contained pages (open directly in a browser, or serve the folder):
 - `workflow.html`: the animated walkthrough, in nine parts. Each part opens with what is about to happen, steps through it (terms have hover definitions), and ends with a review whose callouts jump back to the key steps. Part 8 shows an owner withdrawing an agent in SpiceDB and why the ZedToken matters. `?deck=N` opens it in large type with Esc back to slide N.
 
 Only external dependency: Google Fonts (Figtree, JetBrains Mono); pages fall back to system fonts offline.
+
+- `glossary.js`: the one glossary every page uses (140 entries, including every acronym on the site). `terms.js` underlines the first use of each glossary term in every section and self-contained box, and shows its definition in a tooltip; it re-applies when interactives redraw.
+- Every interactive section opens with a "Try it" brief: what it shows, what to do, and what to look for.

@@ -33,6 +33,7 @@
 .wu ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .wu li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding-top:10px;border-top:1px solid var(--edge)}
 .wu li:first-child{border-top:0;padding-top:0}
+.wu li,.wu .st{text-align:left}
 .wu .st{font-size:15.5px;line-height:1.4}
 .seg{display:inline-flex;border:1.5px solid var(--edge);border-radius:10px;overflow:hidden;flex:none}
 .seg button{border:0;border-left:1.5px solid var(--edge);background:var(--bg);color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;min-height:40px;padding:0 12px;cursor:pointer}

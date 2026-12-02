@@ -69,7 +69,12 @@ body.big .sb{display:none}
  .sb-sheet .sb-row i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
  .sb-sheet .sb-row span{margin-left:auto;font-weight:500;font-size:13px;color:var(--sb-soft)}
 }
-@media print{.sb{display:none}}`;
+@media print{.sb{display:none}}
+.brief{margin:0 0 16px;padding:13px 16px;border-radius:12px;background:var(--bg,#fff);border:1.5px solid var(--edge,#dfe2e8);font-size:15px;line-height:1.5;color:var(--ink,#111318);text-align:left}
+.brief p{margin:0}
+.brief .bh b{display:inline-block;margin-right:9px;padding:1px 9px;border-radius:999px;background:var(--ink,#111318);color:var(--bg,#fff);font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;vertical-align:1px}
+.brief ol{margin:8px 0 0;padding-left:22px}.brief li{margin:2px 0}
+.brief .bl{margin-top:8px}.brief .bl b{font-weight:800}`;
   var st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);
